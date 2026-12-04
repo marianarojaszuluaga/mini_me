@@ -1,9 +1,19 @@
 """HU-AUD-001 · CP-001-08..11 — GET /projects/summary. Y CP-004-06: DELETE sigue archivando."""
 
+import pytest
+
 from app.core.storage import get_storage
 from app.services.brain import reconciliation
+from tests.helpers import signup
 
-AUTH = {"Authorization": "Bearer test-api-key"}
+AUTH: dict = {}
+
+
+@pytest.fixture(autouse=True)
+def _admin_session(client):
+    """La App API Key ya no abre rutas de personas: se usa la sesión del admin."""
+    AUTH.clear()
+    AUTH.update(signup(client, "admin@example.com"))
 
 
 def _create(client, name):

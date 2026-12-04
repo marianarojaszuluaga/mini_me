@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "../Modal/Modal.jsx";
+import InviteLink from "../ProjectDetail/InviteLink.jsx";
+import "../CommandCenter/command-center.css";
 import "./settings.css";
 
 const THEME_KEY = "ORQ_THEME"; // "light" | "dark" | absent (auto)
@@ -80,7 +82,89 @@ function StorageRow({ baseUrl }) {
   );
 }
 
-export default function SettingsModal({ open, onClose, baseUrl }) {
+/** Solo admin: invitar a la plataforma sin proyecto (rol member o admin). */
+function PlatformInvites({ api }) {
+  const { t } = useTranslation();
+  const [items, setItems] = useState(null);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("member");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(null);
+
+  React.useEffect(() => {
+    api.listInvitations().then(setItems).catch((err) => setError(err.message));
+  }, [api]);
+
+  const handleInvite = async (event) => {
+    event.preventDefault();
+    if (!email.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api.createInvitation(email.trim(), role);
+      setCreated({ email: result.invitation.email, url: result.inviteUrl });
+      setItems(await api.listInvitations());
+      setEmail("");
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  };
+
+  const handleRevoke = async (id) => {
+    setBusy(true);
+    try {
+      setItems(await api.revokeInvitation(id));
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="settings-field">
+      <label className="settings-field-label">{t("invites.platformTitle")}</label>
+      <div className="settings-field-hint">{t("invites.platformHelp")}</div>
+      {error && <div className="flag" role="alert">{error}</div>}
+      {created && <InviteLink email={created.email} url={created.url} onDone={() => setCreated(null)} />}
+      <form className="pd-members-add" onSubmit={handleInvite}>
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={t("projectDetail.members.emailPlaceholder")}
+          aria-label={t("projectDetail.members.email")}
+        />
+        <select value={role} onChange={(e) => setRole(e.target.value)} aria-label={t("projectDetail.members.role")}>
+          <option value="member">{t("invites.roles.member")}</option>
+          <option value="admin">{t("invites.roles.admin")}</option>
+        </select>
+        <button type="submit" className="btn-primary" disabled={busy || !email.trim()}>
+          {t("projectDetail.members.invite")}
+        </button>
+      </form>
+      {items && items.length > 0 && (
+        <ul className="pd-members-list">
+          {items.map((inv) => (
+            <li key={inv.id} className="pd-member-row pd-member-pending">
+              <span className="pd-member-email">{inv.email}</span>
+              <span className="pd-member-actions">
+                <span className="pd-role-badge">{t(`invites.roles.${inv.role}`)}</span>
+                <button type="button" className="btn-link pd-member-remove" disabled={busy} onClick={() => handleRevoke(inv.id)}>
+                  {t("projectDetail.members.revoke")}
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function SettingsModal({ open, onClose, baseUrl, api, isAdmin }) {
   const { t } = useTranslation();
   const [theme, setTheme] = useState(localStorage.getItem(THEME_KEY) || "auto");
   const [accent, setAccent] = useState(localStorage.getItem(ACCENT_KEY) || ACCENT_OPTIONS[0].hsl);
@@ -172,6 +256,8 @@ export default function SettingsModal({ open, onClose, baseUrl }) {
           {t("settings.hint")}
         </div>
       </div>
+
+      {isAdmin && api && <PlatformInvites api={api} />}
     </Modal>
   );
 }

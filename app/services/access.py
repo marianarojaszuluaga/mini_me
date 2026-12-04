@@ -11,9 +11,8 @@ Rol en un proyecto:
 
 Niveles: "view" < "edit" < "manage".
 
-Llamador sin usuario (App API Key): acceso técnico total a lectura y escritura,
-como hasta hoy, para no romper integraciones servidor a servidor. Lo único que
-NO puede es resolver aprobaciones (ver can_resolve_approval).
+Llamador sin usuario (App API Key): acceso técnico, pero solo llega a las rutas de
+integración de API_KEY_ROUTES (core/security.py). Nunca resuelve aprobaciones.
 
 Proyectos antiguos sin owner_user_id: solo admin y acceso técnico. El registro es
 abierto, así que abrirlos a cualquier usuario expondría datos. Un admin les asigna
@@ -93,7 +92,7 @@ def require_project(projects: list[dict[str, Any]], project_id: str, user: User 
 def can_resolve_approval(item: dict[str, Any], user: User | None, projects: list[dict[str, Any]] | None = None) -> bool:
     settings = get_settings()
     if user is None:
-        return settings.APPROVALS_ALLOW_API_KEY
+        return False  # resolver es decidir: siempre una persona
     project_id = item.get("projectId")
     if not project_id:
         return is_admin(user, settings)
@@ -125,3 +124,17 @@ def check_body_project(project_id: str | None, user: User | None, level: Level =
         from app.core.storage import get_storage
 
         require_project(get_storage().read_projects(), project_id, user, level)
+
+
+def require_admin_user():
+    """Dependencia FastAPI: solo una persona con rol admin (la App API Key no cuenta)."""
+    from fastapi import Depends
+
+    from app.services.auth_service import get_current_user
+
+    async def _dep(current_user: User = Depends(get_current_user)) -> User:
+        if not is_admin(current_user):
+            raise ApiError(403, "forbidden_admin_only", "Only an admin can do this")
+        return current_user
+
+    return _dep

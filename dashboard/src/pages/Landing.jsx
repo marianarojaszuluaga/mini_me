@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toApiError } from "../i18n/errors.js";
+import { inviteToken } from "../invite.js";
 import { BrandIcon, AlertIcon, IntegrationsIcon, AgentsIcon, ChatIcon, QaIcon } from "../components/icons.jsx";
 import "./landing.css";
 
@@ -33,30 +34,60 @@ function loadGsiScript() {
   });
 }
 
+async function postJson(path, body) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw toApiError(data, res.status);
+  return data;
+}
+
 /**
- * Landing page — Mini me (multi-usuario, 2026-09-09). Hero + features +
- * access form (email/password real against /auth/register|/auth/login,
- * "Continuar con Google" against /auth/google). On success calls
- * onAuthenticated(jwt) which the caller (App.jsx) uses to enter the app.
- *
- * NOTE (see PLAN-i18n-multiusuario.md, "Estado real al cierre de este
- * pase"): only /projects and /repositories are gated to filter by the
- * logged-in user today — other routers (agents, jarvis chat, mar memory,
- * metrics, changelog) still require the shared APP_API_KEYS token. The
- * "App API Key" fallback below stays available so existing access to the
- * full app isn't broken by this pass.
+ * Landing — Mini me. Acceso solo con cuenta (la App API Key es para
+ * integraciones, no para personas). Registro cerrado:
+ * - con enlace de invitación: crear cuenta con el email invitado, o entrar si ya
+ *   se tiene cuenta (la invitación se acepta al entrar);
+ * - instalación nueva sin cuentas (/health → setupRequired): crear la cuenta admin;
+ * - en cualquier otro caso, solo iniciar sesión.
  */
-export default function Landing({ onAuthenticated, onUseAppKey, externalError }) {
+export default function Landing({ onAuthenticated, externalError }) {
   const { t, i18n } = useTranslation();
+  const [invite, setInvite] = useState(null); // { email, role, projectName } | null
+  const [setupRequired, setSetupRequired] = useState(false);
   const [mode, setMode] = useState("login"); // "login" | "register"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [appKey, setAppKey] = useState("");
   const [googleReady, setGoogleReady] = useState(false);
   const googleBtnRef = useRef(null);
+  const canRegister = !!invite || setupRequired;
+
+  useEffect(() => {
+    if (inviteToken()) {
+      postJson("/auth/invitation", { token: inviteToken() })
+        .then((info) => {
+          setInvite(info);
+          setEmail(info.email);
+          setMode("register");
+        })
+        .catch((err) => setError(err.message));
+    } else {
+      fetch(`${API_BASE}/health`)
+        .then((res) => res.json())
+        .then((health) => {
+          if (health.setupRequired) {
+            setSetupRequired(true);
+            setMode("register");
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
 
   const currentLang = i18n.resolvedLanguage?.startsWith("en") ? "en" : "es";
 
@@ -64,13 +95,7 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/auth/google`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id_token: response.credential }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw toApiError(data, res.status);
+      const data = await postJson("/auth/google", { id_token: response.credential, invitation_token: inviteToken() || undefined });
       onAuthenticated(data.access_token, data.user);
     } catch (err) {
       setError(err.message);
@@ -135,25 +160,16 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
     setLoading(true);
     try {
       const path = mode === "login" ? "/auth/login" : "/auth/register";
-      const body = mode === "login" ? { email, password } : { email, password, name };
-      const res = await fetch(`${API_BASE}${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw toApiError(data, res.status);
+      const body = { email, password, invitation_token: inviteToken() || undefined, ...(mode === "register" ? { name } : {}) };
+      const data = await postJson(path, body);
       onAuthenticated(data.access_token, data.user);
     } catch (err) {
+      // Ya tiene cuenta con ese email: pasar a "Iniciar sesión" con el email puesto.
+      if (err.code === "invitation_use_login") setMode("login");
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleAppKeySubmit(e) {
-    e.preventDefault();
-    onUseAppKey(appKey);
   }
 
   return (
@@ -193,12 +209,23 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
 
       <section className="landing-access">
         <div className="landing-access-card">
-          <h2>{mode === "login" ? t("landing.loginTitle") : t("landing.registerTitle")}</h2>
+          <h2>
+            {mode === "login" ? t("landing.loginTitle") : setupRequired ? t("landing.setupTitle") : t("landing.registerTitle")}
+          </h2>
+          {invite && (
+            <p className="landing-invite-note">
+              {invite.projectName
+                ? t("landing.invite.toProject", { project: invite.projectName, role: t(`projectDetail.members.roles.${invite.role}`) })
+                : t("landing.invite.toPlatform")}
+            </p>
+          )}
+          {setupRequired && <p className="landing-invite-note">{t("landing.setupBody")}</p>}
           <form onSubmit={submitCredentials} noValidate>
             {mode === "register" && (
               <input
                 type="text"
                 placeholder={t("landing.name")}
+                aria-label={t("landing.name")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -206,12 +233,15 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
             <input
               type="text"
               placeholder={t("landing.email")}
+              aria-label={t("landing.email")}
               value={email}
+              readOnly={!!invite}
               onChange={(e) => setEmail(e.target.value)}
             />
             <input
               type="password"
               placeholder={t("landing.password")}
+              aria-label={t("landing.password")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -231,16 +261,20 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
             <p className="landing-google-loading">{t("landing.googleLoading")}</p>
           )}
 
-          <button
-            className="landing-switch-link"
-            type="button"
-            onClick={() => {
-              setError("");
-              setMode(mode === "login" ? "register" : "login");
-            }}
-          >
-            {mode === "login" ? t("landing.switchToRegister") : t("landing.switchToLogin")}
-          </button>
+          {canRegister ? (
+            <button
+              className="landing-switch-link"
+              type="button"
+              onClick={() => {
+                setError("");
+                setMode(mode === "login" ? "register" : "login");
+              }}
+            >
+              {mode === "login" ? t("landing.switchToRegister") : t("landing.switchToLogin")}
+            </button>
+          ) : (
+            <p className="landing-invite-only">{t("landing.inviteOnly")}</p>
+          )}
 
           {(error || externalError) && (
             <div className="flag">
@@ -248,18 +282,6 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
             </div>
           )}
 
-          <details className="landing-appkey">
-            <summary>{t("landing.orAppKey")}</summary>
-            <form onSubmit={handleAppKeySubmit}>
-              <input
-                type="password"
-                placeholder={t("landing.appKeyPlaceholder")}
-                value={appKey}
-                onChange={(e) => setAppKey(e.target.value)}
-              />
-              <button type="submit">{t("landing.loginButton")}</button>
-            </form>
-          </details>
         </div>
       </section>
     </div>

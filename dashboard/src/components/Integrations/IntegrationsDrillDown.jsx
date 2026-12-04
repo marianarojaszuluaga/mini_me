@@ -104,12 +104,15 @@ export default function IntegrationsDrillDown({ open, onClose, api: apiProp }) {
   const [form, setForm] = useState({ provider: "github", account: "", scope: "" });
   const [busy, setBusy] = useState(false);
   const [oauthResult, setOauthResult] = useState(readOAuthRedirectResult);
+  // Las cuentas conectadas son de toda la organización: solo un admin las agrega o quita.
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const load = async () => {
     if (!api) {
       setError(t("integrations.noActiveSession"));
       return;
     }
+    api.getMe().then((me) => setIsAdmin(me?.role === "admin")).catch(() => setIsAdmin(false));
     try {
       const data = await api.listAuthProfiles();
       setProfiles(Array.isArray(data) ? data : data?.profiles || []);
@@ -141,16 +144,19 @@ export default function IntegrationsDrillDown({ open, onClose, api: apiProp }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleConnectOAuth = (providerId) => {
+  const handleConnectOAuth = async (providerId) => {
     if (!api) {
       setError(t("integrations.noActiveSession"));
       return;
     }
-    // Real Authorization Code flow — top-level navigation so the provider's
-    // own login/consent screen can render (can't be done via XHR/fetch).
-    // The app's Bearer token can't travel on a browser redirect, so it goes
-    // as ?app_key= instead (checked server-side in oauth.py's oauth_start).
-    window.location.href = `${api.baseUrl}/auth-profiles/oauth/${providerId}/start?app_key=${encodeURIComponent(api.apiKey)}`;
+    // Authorization Code real: el backend (con la sesión en el header, nunca en la URL)
+    // devuelve la URL del proveedor y se navega a ella para su pantalla de consentimiento.
+    try {
+      const { url } = await api.startOAuth(providerId);
+      window.location.href = url;
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const handleCreate = async (e) => {
@@ -198,9 +204,11 @@ export default function IntegrationsDrillDown({ open, onClose, api: apiProp }) {
             <div className="oauth-row-label">{t(p.labelKey)}</div>
             <div className="oauth-row-sub">{t(p.subKey)}</div>
           </div>
-          <button className="btn-secondary" onClick={() => handleConnectOAuth(p.id)}>
-            {t("integrations.connect")}
-          </button>
+          {isAdmin && (
+            <button className="btn-secondary" onClick={() => handleConnectOAuth(p.id)}>
+              {t("integrations.connect")}
+            </button>
+          )}
         </div>
       ))}
       <div className="modal-note">
@@ -208,13 +216,13 @@ export default function IntegrationsDrillDown({ open, onClose, api: apiProp }) {
           <path d="M12 9v4M12 17h.01" />
           <circle cx="12" cy="12" r="9" />
         </svg>
-        {t("integrations.oauthNote")}
+        {isAdmin ? t("integrations.oauthNote") : t("integrations.adminOnly")}
       </div>
 
       <div className="pd-subsection">
         <div className="pd-subsection-header">
           <h3>{t("integrations.authProfiles")} {profiles ? `(${profiles.length})` : ""}</h3>
-          {!showForm && (
+          {!showForm && isAdmin && (
             <button className="btn-secondary" onClick={() => setShowForm(true)}>
               {t("integrations.manualButton")}
             </button>

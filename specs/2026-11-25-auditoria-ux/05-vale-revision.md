@@ -61,7 +61,14 @@ Actualizado 2026-12-04 (tercera pasada: roles, seguridad, CI):
 2. ~~Sin CI ni tests de frontend~~ **Resuelto (E-6):** `.github/workflows/ci.yml` (pytest, pip-audit, build con `check:i18n`, `npm audit --audit-level=high`, smoke de Playwright con roles a 1280 y 375 px) y Dependabot. `npm audit`: 0 vulnerabilidades tras subir Vite a 6.4.6.
 3. ~~Rastros sin traducir~~ **Resuelto.** También E-7: todo error de la API sale como `{detail, code, params}`; `tests/test_error_codes.py` falla si aparece un mensaje sin código o un código sin traducción.
 4. ~~Historial de aprobaciones~~ **Resuelto.**
-5. **Pendiente:** E-1 parcial (la opción "App API Key" sigue en el login; moverla a Configuración), E-2, E-4, E-5 en `backlog.md`.
+5. **Pendiente:** E-2, E-4, E-5 en `backlog.md`.
+
+Cuarta pasada (registro por invitación y App API Key):
+- Registro cerrado: solo con enlace de invitación (token aleatorio, guardado como hash, 7 días, un uso). Primera cuenta solo con un email de `ADMIN_EMAILS` (obligatorio en despliegues).
+- Anti-enumeración: invitar, registrarse e iniciar sesión responden igual tenga o no cuenta el email; el login compara contra un hash de relleno para igualar tiempos; transferir la propiedad solo a miembros. Google ya no vincula una cuenta existente si no verificó el email ni crea cuentas sin invitación.
+- App API Key: fuera del login; solo abre `API_KEY_ROUTES` (ingesta). Antes daba acceso técnico total.
+- Hallazgos corregidos: `/orchestrator/*` (ejecutar toolchains, estado del sistema) no pedía ninguna credencial → solo admin. El inicio de OAuth llevaba la API Key en la URL → POST con sesión, solo admin. Crear o borrar Auth Profiles → solo admin. `/brain/ingest-event` con sesión escribía en proyectos ajenos por nombre → exige permiso de edición.
+- Verificación: 200 pruebas de backend; smoke de navegador 15/15 (alta desde el enlace de invitación a 375 px, login sin registro abierto, roles).
 
 Hallazgos de seguridad corregidos en la tercera pasada:
 - Las rutas de repositorios, Brain (timeline, reconciliación) y QA sweeps no verificaban acceso al proyecto: cualquier usuario autenticado podía leer o modificar proyectos ajenos por id. Ahora usan `project_guard`.
@@ -69,6 +76,6 @@ Hallazgos de seguridad corregidos en la tercera pasada:
 - `POST/DELETE /mar/memory`: solo admin (o acceso técnico).
 - `python-jose` (PYSEC-2026-4298) reemplazado por PyJWT. Con `JWT_SECRET` por defecto o corto, en un despliegue se desactiva el login (`server_misconfigured_jwt`) en lugar de aceptar tokens falsificables.
 
-Verificación: `python3 -m pytest -q` → 186 passed. `npm run build` OK. `node scripts/smoke.mjs` → 10/10 comprobaciones (capturas en `qa/roles-2026-12-04/`).
+Verificación (tercera pasada): `python3 -m pytest -q` → 186 passed. `npm run build` OK. `node scripts/smoke.mjs` → 10/10 comprobaciones (capturas en `qa/roles-2026-12-04/`).
 
 Encontrado y corregido en la segunda pasada: `Modal` y `DrillDown` solo cerraban con Escape si el foco ya estaba dentro, y no movían el foco al abrirse (`useDialogFocus`).

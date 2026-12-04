@@ -165,21 +165,27 @@ Todo corre en Vercel — dos proyectos separados, mismo repo:
 | `ALLOWED_ORIGINS` | opcional: orígenes extra permitidos por CORS, separados por coma (ej. previews). Sin comodín: CORS usa solo `FRONTEND_URL` + esta lista; `http://localhost:5173` solo se permite con `ENVIRONMENT=development` |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ver Redis abajo |
 | `JWT_SECRET` | **obligatoria**: valor aleatorio de 32+ caracteres (ej. `python3 -c "import secrets;print(secrets.token_urlsafe(48))"`). Firma las sesiones de usuario. Si falta o es corta, en un despliegue el login queda desactivado (`server_misconfigured_jwt`) y `/health` muestra `userSessions: false`; la App API Key sigue funcionando |
-| `ADMIN_EMAILS` | opcional: emails con rol admin, separados por coma. El primer usuario que se registra ya es admin |
-| `APPROVALS_ALLOW_API_KEY` | opcional, por defecto `false`: con `true` la App API Key también puede resolver aprobaciones (solo para integraciones antiguas) |
+| `ADMIN_EMAILS` | **obligatoria en una instalación nueva**: emails admin, separados por coma. La primera cuenta solo puede crearse con uno de ellos (en un despliegue, sin esta variable no se puede crear ninguna). También promueve a admin cuentas existentes |
+| `API_KEY_ROUTES` | opcional: rutas que acepta la App API Key, como `"POST /brain/ingest-acta,POST /brain/ingest-event"` (el valor por defecto). Cualquier otra ruta responde 403 `api_key_route_not_allowed` |
 
 **Aprobaciones (desde 2026-12).** Jarvis ya no ejecuta `invoke_agent` ni `write_mar_memory`
 directamente: crea una aprobación pendiente (`GET /approvals`, `POST /approvals/{id}/approve|reject`)
 que el usuario resuelve desde el panel del chat. `publish_event` de Basecamp exige un
 `approval_id` aprobado de tipo `basecamp_publish`. Diseño en `specs/2026-11-25-auditoria-ux/`.
 
-**Roles (desde 2026-12).** Global: `admin` (ve todo, resuelve aprobaciones sin proyecto,
-escribe la memoria de Mar) o `member`. Por proyecto: dueño (quien lo crea; gestiona miembros y
-archiva), `pm` (ve y edita: repos, reconciliación, agentes, aprobaciones del proyecto) y
-`viewer` (solo lectura). Sin acceso de lectura la API responde 404; con lectura pero sin el
-nivel pedido, 403 con código traducible. Los proyectos antiguos sin dueño solo los ve un admin,
-que les asigna uno con `PUT /projects/{id}/owner`. La App API Key es acceso técnico: lee y
-escribe todo, pero no resuelve aprobaciones. Reglas en `app/services/access.py`.
+**Acceso (desde 2026-12).** Las personas entran solo con su cuenta (email y contraseña o
+Google); la App API Key es para integraciones servidor a servidor y solo abre `API_KEY_ROUTES`.
+El registro es **solo por invitación**: un dueño invita a su proyecto desde la pestaña
+"Miembros" y un admin invita a la plataforma desde Configuración. El enlace vence en 7 días,
+sirve una vez y el servidor guarda solo su hash. Invitar, registrarse e iniciar sesión
+responden igual tenga o no cuenta ese email, para no revelar quién está registrado.
+
+**Roles.** Global: `admin` (ve todo, resuelve aprobaciones sin proyecto, escribe la memoria de
+Mar, conecta integraciones, usa el Orchestrator) o `member`. Por proyecto: dueño (quien lo crea;
+invita, cambia roles y archiva), `pm` (ve y edita: repos, reconciliación, agentes, aprobaciones
+del proyecto) y `viewer` (solo lectura). Sin acceso de lectura la API responde 404; con lectura
+pero sin el nivel pedido, 403 con código traducible. Los proyectos antiguos sin dueño solo los
+ve un admin, que les asigna uno con `PUT /projects/{id}/owner`. Reglas en `app/services/access.py`.
 
 **CI.** `.github/workflows/ci.yml` corre en cada push y PR: pytest (incluye el guardián de
 códigos de error), `pip-audit`, build del dashboard (incluye `check:i18n`), `npm audit

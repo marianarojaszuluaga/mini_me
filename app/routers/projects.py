@@ -25,7 +25,7 @@ from app.schemas.auth_profile import AuthProfile
 from app.schemas.basecamp_publication import BasecampPublication
 from app.schemas.project import BasecampMirror, ProjectCreateRequest, ProjectRole
 from app.schemas.user import User
-from app.services import agent_registry
+from app.services import agent_registry, invitations
 from app.services.auth_service import get_current_user_optional, get_user_by_email, get_user_by_id
 from app.services.basecamp_client import (
     BasecampError,
@@ -36,7 +36,7 @@ from app.services.basecamp_client import (
     list_categories,
 )
 from app.services.basecamp_publisher import _PUBLICATIONS_SERIES, _rebuild_payload, retry_publication
-from app.services.access import Level, access_summary, can, require_project
+from app.services.access import Level, access_summary, can, is_admin, require_project
 from app.services.project_health import compute_health, summarize_counts
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
@@ -585,6 +585,7 @@ async def _ingest_event(
     project_name: str,
     content: str,
     metadata: dict[str, Any] | None,
+    current_user: User | None = None,
 ) -> dict[str, Any]:
     """Generalizes ingest-acta: an event (acta, or any future event `type`)
     gets fed to Gabriela, who extracts decisions/alerts into the project's
@@ -597,6 +598,10 @@ async def _ingest_event(
     storage = get_storage()
     projects = storage.read_projects()
     project = next((p for p in projects if p.get("name") == project_name), None)
+    if project is not None and not can(project, current_user, "edit"):
+        # Con sesión de persona solo se escribe en proyectos que puede editar
+        # (la App API Key, acceso técnico, conserva el comportamiento anterior).
+        raise ApiError(404, "project_not_found", "Project not found")
 
     if not project:
         project = _new_project_record(
@@ -606,6 +611,8 @@ async def _ingest_event(
             description=f"Auto-creado desde evento ({event_type}): {metadata.get('meetingTitle', project_name)}",
             phase=None,
         )
+        if current_user is not None:
+            project["owner_user_id"] = current_user.id
         projects.append(project)
 
     _ensure_brain_shape(project)
@@ -667,6 +674,7 @@ async def _ingest_event(
 async def ingest_event(
     body: dict[str, Any] = Body(...),
     client: AsyncAnthropic = Depends(_get_anthropic_client),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
     event_type = body.get("type", "generic")
     project_name = body.get("projectName")
@@ -674,20 +682,21 @@ async def ingest_event(
     # so existing callers keep working without a payload change.
     content = body.get("content") or body.get("actaContent")
     metadata = body.get("metadata")
-    return await _ingest_event(client, event_type, project_name, content, metadata)
+    return await _ingest_event(client, event_type, project_name, content, metadata, current_user)
 
 
 @router.post("/brain/ingest-acta")
 async def ingest_acta(
     body: dict[str, Any] = Body(...),
     client: AsyncAnthropic = Depends(_get_anthropic_client),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
     """Alias of /brain/ingest-event with type="acta", kept for backward
     compatibility with the existing "Proyecto Actas" Apps Script caller."""
     project_name = body.get("projectName")
     content = body.get("actaContent")
     metadata = body.get("metadata")
-    return await _ingest_event(client, "acta", project_name, content, metadata)
+    return await _ingest_event(client, "acta", project_name, content, metadata, current_user)
 
 
 # ---------------------------------------------------------------------------
@@ -713,6 +722,7 @@ def _member_view(project: dict[str, Any]) -> dict[str, Any]:
     return {
         "owner": {"userId": owner["id"], "email": owner["email"], "name": owner.get("name")} if owner else None,
         "members": project.get("members") or [],
+        "invitations": invitations.list_open(project["id"]),
     }
 
 
@@ -738,17 +748,28 @@ async def add_member(
     body: MemberRequest,
     current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
-    storage = get_storage()
-    projects = storage.read_projects()
-    project = _get_owned_project(projects, project_id, current_user, level="manage")
-    user = _user_by_email_or_404(body.email)
-    if user["id"] == project.get("owner_user_id"):
+    """Invita por email. Responde igual tenga o no cuenta esa persona (no se puede
+    usar para averiguar quién está registrado): siempre crea una invitación y
+    devuelve el enlace, que solo se muestra esta vez. Al aceptarla entra como miembro."""
+    project = _get_owned_project(get_storage().read_projects(), project_id, current_user, level="manage")
+    email = body.email.strip().lower()
+    owner = get_user_by_id(get_storage(), project["owner_user_id"]) if project.get("owner_user_id") else None
+    if owner and owner["email"] == email:
         raise ApiError(409, "member_is_owner", "That user already owns the project")
-    members = project.setdefault("members", [])
-    if any(m.get("userId") == user["id"] for m in members):
-        raise ApiError(409, "member_already_exists", "That user is already a member", email=user["email"])
-    members.append({"userId": user["id"], "email": user["email"], "role": body.role})
-    storage.write_projects(projects)
+    if any(m.get("email") == email for m in project.get("members") or []):
+        raise ApiError(409, "member_already_exists", "That user is already a member", email=email)
+    invitation, token = invitations.create(email, body.role, current_user.email if current_user else "app-api-key", project_id)
+    return {**_member_view(project), "invitation": invitations.public_view(invitation), "inviteUrl": invitations.invite_url(token)}
+
+
+@router.delete("/projects/{project_id}/invitations/{invitation_id}")
+async def revoke_invitation(
+    project_id: str,
+    invitation_id: str,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> dict[str, Any]:
+    project = _get_owned_project(get_storage().read_projects(), project_id, current_user, level="manage")
+    invitations.revoke(invitation_id, project_id)
     return _member_view(project)
 
 
@@ -793,12 +814,18 @@ async def transfer_owner(
     body: OwnerRequest,
     current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
-    """Cambia el dueño. También sirve para que un admin asigne dueño a proyectos
-    antiguos sin owner_user_id. El dueño anterior queda como pm."""
+    """Cambia el dueño. El nuevo dueño debe ser ya miembro del proyecto (así no se
+    puede usar para averiguar qué emails tienen cuenta). Un admin puede además
+    asignar a cualquier usuario, p. ej. a proyectos antiguos sin owner_user_id.
+    El dueño anterior queda como pm."""
     storage = get_storage()
     projects = storage.read_projects()
     project = _get_owned_project(projects, project_id, current_user, level="manage")
-    user = _user_by_email_or_404(body.email)
+    email = body.email.strip().lower()
+    if current_user is not None and not is_admin(current_user):
+        if not any(m.get("email") == email for m in project.get("members") or []):
+            raise ApiError(404, "member_not_found", "Member not found")
+    user = _user_by_email_or_404(email)
     previous = project.get("owner_user_id")
     members = [m for m in project.get("members") or [] if m.get("userId") != user["id"]]
     if previous and previous != user["id"]:

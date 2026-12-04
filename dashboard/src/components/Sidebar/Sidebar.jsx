@@ -118,11 +118,8 @@ function useLiveStatus(api) {
   return status;
 }
 
-// Cuenta del usuario logueado (2026-09-10). getMe() solo responde si el
-// token actual es un JWT de /auth/login|/auth/google — con un App API Key
-// "avanzado" (sin cuenta de usuario real detrás) esto falla en silencio y
-// la sección de cuenta simplemente no se muestra, en vez de romper el resto
-// del sidebar.
+// Cuenta del usuario logueado. Si /auth/me falla (sesión vencida), la sección de
+// cuenta no se muestra en vez de romper el resto del sidebar.
 function useCurrentUser(api) {
   const [user, setUser] = useState(null);
 
@@ -231,7 +228,13 @@ export default function Sidebar({ activeView, onNavigate, onOpenIntegrations, on
         </button>
       </div>
 
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} baseUrl={api?.baseUrl} />
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        baseUrl={api?.baseUrl}
+        api={api}
+        isAdmin={user?.role === "admin"}
+      />
     </aside>
   );
 }

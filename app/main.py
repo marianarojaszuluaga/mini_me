@@ -20,6 +20,7 @@ from app.routers import (
     brain,
     changelog,
     health,
+    invitations,
     jarvis_chat,
     mar_memory,
     metrics,
@@ -59,6 +60,7 @@ app.include_router(agents.router)
 # /brain/ingest-acta — all behind the auth dependency.
 app.include_router(projects.router)
 app.include_router(approvals.router)
+app.include_router(invitations.router)
 
 # mar_memory.py: GET/POST /mar/memory, DELETE /mar/memory/{id} — behind the
 # auth dependency (SPEC_JARVIS.md §6.3, §6.5).
@@ -72,12 +74,9 @@ app.include_router(jarvis_chat.router)
 # connections + Auth Profiles (SPEC_JARVIS.md §6.1/§6.2) — behind auth.
 app.include_router(repositories.router)
 
-# oauth.py: GET /auth-profiles/oauth/{provider}/start|callback — real OAuth
-# Authorization Code flow (SPEC_JARVIS.md §11, resolved 2026-08-14). NOT
-# behind the Bearer-auth dependency (browser top-level redirects can't carry
-# it) — /start authenticates via ?app_key= instead, /callback is the
-# provider's own redirect and needs no app auth at all (state param is the
-# CSRF guard).
+# oauth.py: POST /auth-profiles/oauth/{provider}/start (sesión de admin; devuelve
+# la URL del proveedor) y GET .../callback (redirección del proveedor; el
+# parámetro state es la protección CSRF).
 app.include_router(oauth.router)
 
 # brain.py: /projects/{id}/timeline, /projects/{id}/reconciliation[/run] —
@@ -99,6 +98,7 @@ app.include_router(changelog.router)
 # /orchestrator (matching how the Node app was reached via a rewrite from
 # /orchestrator/(.*)). No auth dependency, same as today's src/orchestrator.js
 # behavior for these routes.
+app.include_router(orchestrator.health_router, prefix="/orchestrator")
 app.include_router(orchestrator.router, prefix="/orchestrator")
 
 

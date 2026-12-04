@@ -31,16 +31,21 @@
     "googleButton": "Continuar con Google",
     "googleNotConfigured": "Google no está configurado en este servidor",
     "googleLoading": "Cargando Google...",
-    "switchToRegister": "¿No tenés cuenta? Creá una",
-    "switchToLogin": "¿Ya tenés cuenta? Iniciá sesión",
-    "orAppKey": "¿Preferís entrar con tu App API Key?",
-    "appKeyPlaceholder": "App API Key",
+    "switchToRegister": "Crear mi cuenta con esta invitación",
+    "switchToLogin": "Ya tengo cuenta: iniciar sesión",
     "errors": {
       "invalidEmail": "Ingresá un correo electrónico válido.",
       "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
       "nameRequired": "Ingresá tu nombre."
     },
-    "googleAuthFailed": "No se pudo autenticar con Google"
+    "googleAuthFailed": "No se pudo autenticar con Google",
+    "setupTitle": "Crear la cuenta de administrador",
+    "setupBody": "Es una instalación nueva: esta primera cuenta administrará el resto.",
+    "inviteOnly": "¿No tienes cuenta? El acceso es solo por invitación: pide un enlace a tu equipo.",
+    "invite": {
+      "toProject": "Te invitaron al proyecto \"{{project}}\" como {{role}}.",
+      "toPlatform": "Te invitaron a Mini me."
+    }
   },
   "sidebar": {
     "brandName": "Mar en internet",
@@ -194,7 +199,8 @@
         "label": "Basecamp",
         "sub": "Proyectos + sprints (link a tareas)"
       }
-    }
+    },
+    "adminOnly": "Las cuentas conectadas son de toda la organización: solo un admin puede conectarlas o agregarlas."
   },
   "marMemory": {
     "title": "Memoria de Mar",
@@ -600,12 +606,14 @@
       "email": "Email de la persona",
       "emailPlaceholder": "persona@empresa.com",
       "role": "Rol",
-      "add": "Agregar",
       "transferTitle": "Transferir el proyecto",
       "transferBody": "{{email}} pasará a ser dueño de \"{{name}}\". Tú quedarás como PM y ya no podrás gestionar miembros ni archivarlo.",
       "transferVerify": "Escribe el email para confirmar",
       "transferConfirm": "Transferir",
-      "transferBand": "Cambia quién controla el proyecto"
+      "transferBand": "Cambia quién controla el proyecto",
+      "invite": "Invitar",
+      "revoke": "Anular",
+      "pendingUntil": "invitación pendiente hasta {{date}}"
     }
   },
   "phases": {
@@ -722,6 +730,26 @@
     "approval_requires_user": "Las aprobaciones las resuelve una persona: inicia sesión con tu cuenta, no con la App API Key.",
     "approval_requires_admin": "Esta aprobación no es de un proyecto: solo un admin puede resolverla.",
     "approval_forbidden": "Tu rol en este proyecto no permite resolver esta aprobación.",
-    "server_misconfigured_jwt": "El inicio de sesión está desactivado: falta configurar JWT_SECRET en el servidor (mínimo 32 caracteres). Avisa a quien administra el despliegue."
+    "server_misconfigured_jwt": "El inicio de sesión está desactivado: falta configurar JWT_SECRET en el servidor (mínimo 32 caracteres). Avisa a quien administra el despliegue.",
+    "invitation_invalid": "Este enlace de invitación no es válido, ya se usó o venció. Pide uno nuevo a quien te invitó.",
+    "invitation_not_found": "Esa invitación ya no está pendiente.",
+    "invitation_use_login": "Ya tienes una cuenta con ese email: inicia sesión para aceptar la invitación.",
+    "registration_invite_only": "El registro es solo por invitación. Pide un enlace a tu equipo.",
+    "setup_requires_admin_emails": "Antes de crear la primera cuenta hay que definir ADMIN_EMAILS en el servidor.",
+    "api_key_route_not_allowed": "La App API Key es solo para integraciones (por ejemplo, el envío de actas). Inicia sesión con tu cuenta."
+  },
+  "invites": {
+    "created": "Invitación creada para {{email}}",
+    "howTo": "Copia el enlace y envíaselo por el canal que uses con esa persona. Solo se muestra ahora y vence en 7 días.",
+    "linkLabel": "Enlace de invitación",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "done": "Listo",
+    "platformTitle": "Invitar a la plataforma",
+    "platformHelp": "Para personas que aún no tienen proyecto. Para sumar a alguien a un proyecto, invítalo desde la pestaña Miembros del proyecto.",
+    "roles": {
+      "member": "Miembro",
+      "admin": "Admin"
+    }
   }
 }

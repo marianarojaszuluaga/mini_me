@@ -1,13 +1,7 @@
 """
 MASTER ORCHESTRATOR — migrated from src/orchestrator.js.
 
-Note on auth: unlike agents.py/projects.py (which require the auth
-dependency), these routes are left unauthenticated here, matching how this
-router is being wired up today (no `Depends(authenticate_token)` on the
-APIRouter). The JS original did gate everything except /health behind
-authenticateToken and forwarded req.token to callTool/executeToolchain — if
-auth is added back later, thread the validated token through the same way
-agents.py does.
+Auth (2026-12): todo salvo /health exige una sesión de admin (ver `router`).
 """
 
 from __future__ import annotations
@@ -15,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
 from app.core.config import get_settings
 from app.core.storage import get_storage
@@ -29,7 +23,13 @@ from app.services.orchestrator import tool_registry, workflows_store
 from app.services.orchestrator.toolchain import execute_toolchain
 from app.services.orchestrator.tool_registry import ToolError
 
-router = APIRouter()
+from app.services.access import require_admin_user
+
+# Antes estas rutas no pedían ninguna credencial (ejecutar toolchains, ver el estado
+# del sistema). El dashboard no las usa: quedan solo para admins. /health sigue
+# abierta en su propio router sin dependencia.
+router = APIRouter(dependencies=[Depends(require_admin_user())])
+health_router = APIRouter()
 
 
 def _now() -> str:
@@ -52,7 +52,7 @@ def _token_from_request(request: Request) -> str:
 # ============================================================================
 
 
-@router.get("/health")
+@health_router.get("/health")
 async def health() -> dict[str, Any]:
     return {
         "status": "ok",
