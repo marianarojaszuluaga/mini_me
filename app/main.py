@@ -1,9 +1,8 @@
 """
 FastAPI application entrypoint — replaces src/server.js.
 
-CORS is left wide open (`allow_origins=["*"]`), matching the Express app's
-bare `cors()` call with no restriction. FRONTEND_URL exists in settings for
-whoever tightens this later.
+CORS uses an explicit origin list (Settings.cors_origins): FRONTEND_URL,
+ALLOWED_ORIGINS, and localhost only in development. Never a wildcard.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ app = FastAPI(title="Orquestrador 360 — MAP Backend", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,  # HU-AUD-007: lista explícita, nunca "*"
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

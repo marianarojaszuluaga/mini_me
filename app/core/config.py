@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     # Frontend URL (for CORS, if restricting origins later — CORS is wide
     # open today, matching the Express app's bare `cors()`).
     FRONTEND_URL: str = "http://localhost:5173"
+    # HU-AUD-007: orígenes adicionales permitidos por CORS, separados por comas.
+    # Ej.: "https://staging.example,https://preview.example". Nunca "*".
+    ALLOWED_ORIGINS: str = ""
 
     # Real OAuth Auth Profiles (SPEC_JARVIS.md §11, resolved 2026-08-14):
     # each provider needs an OAuth App registered by Mariana (GitHub OAuth
@@ -124,6 +127,32 @@ class Settings(BaseSettings):
     # OAuth callback redirect_uri sent to each provider. Defaults to local
     # dev; must be the real deployed backend URL in production.
     BACKEND_PUBLIC_URL: str = "http://localhost:3001"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """HU-AUD-007 (Sofi D-06): lista explícita, sin comodín. FRONTEND_URL +
+        ALLOWED_ORIGINS, y localhost:5173 solo en development. Vacía fuera de
+        desarrollo sin configuración: el navegador bloquea y se avisa al arrancar."""
+        import logging
+
+        origins: list[str] = []
+        default_local = "http://localhost:5173"
+        frontend = self.FRONTEND_URL.strip().rstrip("/") if self.FRONTEND_URL else ""
+        # El valor por defecto de FRONTEND_URL es local; fuera de development no se permite
+        # aunque nadie lo haya configurado (FRONTEND_URL también sirve para redirecciones OAuth).
+        if frontend and not (frontend == default_local and self.environment != "development"):
+            origins.append(frontend)
+        for item in self.ALLOWED_ORIGINS.split(","):
+            item = item.strip().rstrip("/")
+            if item and item != "*" and item not in origins:
+                origins.append(item)
+        if self.environment == "development" and "http://localhost:5173" not in origins:
+            origins.append("http://localhost:5173")
+        if not origins:
+            logging.getLogger(__name__).warning(
+                "CORS: ningún origen configurado (define FRONTEND_URL o ALLOWED_ORIGINS)"
+            )
+        return origins
 
     @property
     def environment(self) -> str:
