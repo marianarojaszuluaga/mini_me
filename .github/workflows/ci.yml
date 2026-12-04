@@ -57,7 +57,6 @@ jobs:
     timeout-minutes: 20
     needs: [backend, dashboard]
     env:
-      STORAGE_DIR: ${{ runner.temp }}/smoke-store
       APP_API_KEYS: ci-smoke-key
       JWT_SECRET: ci-only-secret-at-least-32-bytes-long
       ANTHROPIC_API_KEY: not-used-in-smoke
@@ -83,6 +82,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Levantar backend y dashboard
         run: |
+          export STORAGE_DIR="$RUNNER_TEMP/smoke-store"
           mkdir -p "$STORAGE_DIR"
           nohup python -m uvicorn app.main:app --port 3001 > "$RUNNER_TEMP/api.log" 2>&1 &
           (cd dashboard && nohup npx vite --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &)
