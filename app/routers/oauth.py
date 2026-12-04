@@ -9,10 +9,9 @@ This replaces the manual stand-in form in IntegrationsDrillDown.jsx's
 manual form stays as a fallback for providers without one (e.g. basecamp).
 
 Two endpoints per provider:
-- GET /auth-profiles/oauth/{provider}/start — redirects the browser to the
-  provider's real authorize URL. Can't carry the app's Bearer token on a
-  top-level navigation, so it authenticates via `?app_key=` query param
-  instead (checked with the same constant-time compare as the header path).
+- POST /auth-profiles/oauth/{provider}/start — admin session in the header;
+  returns the provider's real authorize URL, which the dashboard navigates to.
+  (It used to be a GET with the App API Key in the URL.)
 - GET /auth-profiles/oauth/{provider}/callback — the provider redirects here
   with `code`/`state`; exchanges the code for a real token via httpx,
   fetches the account identity, upserts an AuthProfile (auth_profiles.
@@ -31,11 +30,12 @@ import time
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import RedirectResponse
 
 from app.core.config import get_settings
 from app.services import auth_profiles
+from app.services.access import require_admin_user
 
 router = APIRouter()
 
@@ -52,13 +52,6 @@ def _new_state() -> str:
 def _consume_state(token: str) -> bool:
     expires_at = _pending_states.pop(token, None)
     return expires_at is not None and expires_at >= time.time()
-
-
-def _check_app_key(app_key: str) -> None:
-    settings = get_settings()
-    allowed = settings.allowed_api_keys
-    if not allowed or not any(secrets.compare_digest(app_key, key) for key in allowed):
-        raise HTTPException(status_code=403, detail="Invalid app_key")
 
 
 class _ProviderConfig:
@@ -158,11 +151,14 @@ def _redirect_uri(provider: str) -> str:
     return f"{settings.BACKEND_PUBLIC_URL}/auth-profiles/oauth/{provider}/callback"
 
 
-@router.get("/auth-profiles/oauth/{provider}/start")
-async def oauth_start(provider: str, app_key: str = Query(...)) -> RedirectResponse:
+@router.post("/auth-profiles/oauth/{provider}/start", dependencies=[Depends(require_admin_user())])
+async def oauth_start(provider: str) -> dict[str, str]:
+    """Devuelve la URL de autorización del proveedor; el dashboard navega a ella.
+    Antes era un GET con la App API Key en la URL (?app_key=), que queda en el
+    historial del navegador y en logs. Ahora va con la sesión en el header y solo
+    un admin conecta cuentas de la organización (los Auth Profiles son compartidos)."""
     if provider not in _PROVIDER_CONFIGS:
         raise HTTPException(status_code=400, detail=f"Unknown OAuth provider: {provider}")
-    _check_app_key(app_key)
     client_id, _ = _client_credentials(provider)
     config = _PROVIDER_CONFIGS[provider]
     state = _new_state()
@@ -176,7 +172,7 @@ async def oauth_start(provider: str, app_key: str = Query(...)) -> RedirectRespo
         **config.extra_authorize_params,
     }
     url = httpx.URL(config.authorize_url, params=params)
-    return RedirectResponse(url=str(url))
+    return {"url": str(url)}
 
 
 async def _exchange_code(provider: str, code: str) -> dict[str, Any]:

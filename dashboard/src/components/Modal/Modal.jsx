@@ -1,4 +1,6 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
+import useDialogFocus from "./useDialogFocus.js";
 import "./modal.css";
 
 /**
@@ -16,15 +18,15 @@ import "./modal.css";
  *  - actions?: ReactNode — rendered in the footer action row (buttons)
  */
 export default function Modal({ open, onClose, title, icon, children, actions }) {
+  const { t } = useTranslation();
+  const dialogRef = useDialogFocus(open, onClose);
   if (!open) return null;
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Escape") onClose?.();
-  };
-
   return (
-    <div className="modal-backdrop" onClick={onClose} onKeyDown={handleKeyDown} role="presentation">
+    <div className="modal-backdrop" onClick={onClose} role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="modal"
         role="dialog"
         aria-modal="true"
@@ -36,7 +38,7 @@ export default function Modal({ open, onClose, title, icon, children, actions })
             {icon}
             {title}
           </div>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Cerrar">
+          <button type="button" className="modal-close" onClick={onClose} aria-label={t("common.close")}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>

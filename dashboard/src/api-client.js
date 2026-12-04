@@ -1,3 +1,4 @@
+import { toApiError } from "./i18n/errors.js";
 /**
  * ApiClient — Orquestrador 360 Dashboard
  *
@@ -29,7 +30,8 @@ export default class ApiClient {
       // BUG-011 fix: FastAPI's HTTPException always serializes as
       // {"detail": "..."} — the old `body.error` lookup never matched,
       // so users only ever saw the generic fallback message.
-      throw new Error(body.detail || body.error || `${path} failed (${response.status})`);
+      // E-7: el backend manda {detail, code, params}; el texto lo pone el dashboard.
+      throw toApiError(body, response.status);
     }
     if (response.status === 204) return null;
     return response.json();
@@ -57,6 +59,27 @@ export default class ApiClient {
     return this.request("/projects");
   }
 
+  // HU-AUD-001: una sola petición para la lista (salud y contadores ya calculados).
+  getProjectsSummary(includeArchived = false) {
+    return this.request(`/projects/summary${includeArchived ? "?include_archived=true" : ""}`);
+  }
+
+  // HU-AUD-002: cola de aprobaciones de Jarvis.
+  // status: pending | approved | rejected | failed | resolved (historial, más reciente primero).
+  getApprovals(status = "pending", { limit } = {}) {
+    const params = new URLSearchParams({ status });
+    if (limit) params.set("limit", String(limit));
+    return this.request(`/approvals?${params.toString()}`);
+  }
+
+  approveAction(approvalId) {
+    return this.request(`/approvals/${encodeURIComponent(approvalId)}/approve`, { method: "POST" });
+  }
+
+  rejectAction(approvalId) {
+    return this.request(`/approvals/${encodeURIComponent(approvalId)}/reject`, { method: "POST" });
+  }
+
   getProject(id) {
     return this.request(`/projects/${id}`);
   }
@@ -67,6 +90,48 @@ export default class ApiClient {
 
   deleteProject(projectId) {
     return this.request(`/projects/${projectId}`, { method: "DELETE" });
+  }
+
+  startOAuth(provider) {
+    return this.request(`/auth-profiles/oauth/${provider}/start`, { method: "POST" });
+  }
+
+  // Invitaciones a la plataforma (solo admin)
+  listInvitations() {
+    return this.request("/invitations");
+  }
+
+  createInvitation(email, role) {
+    return this.request("/invitations", { method: "POST", body: JSON.stringify({ email, role }) });
+  }
+
+  revokeInvitation(invitationId) {
+    return this.request(`/invitations/${invitationId}`, { method: "DELETE" });
+  }
+
+  revokeProjectInvitation(projectId, invitationId) {
+    return this.request(`/projects/${projectId}/invitations/${invitationId}`, { method: "DELETE" });
+  }
+
+  // Miembros y roles por proyecto (E-1 / E-3)
+  getProjectMembers(projectId) {
+    return this.request(`/projects/${projectId}/members`);
+  }
+
+  addProjectMember(projectId, email, role) {
+    return this.request(`/projects/${projectId}/members`, { method: "POST", body: JSON.stringify({ email, role }) });
+  }
+
+  updateProjectMember(projectId, userId, role) {
+    return this.request(`/projects/${projectId}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ role }) });
+  }
+
+  removeProjectMember(projectId, userId) {
+    return this.request(`/projects/${projectId}/members/${userId}`, { method: "DELETE" });
+  }
+
+  transferProjectOwner(projectId, email) {
+    return this.request(`/projects/${projectId}/owner`, { method: "PUT", body: JSON.stringify({ email }) });
   }
 
   linkBasecampProject(projectId, accountId, basecampProjectId) {

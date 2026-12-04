@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { formatDateTime } from "../../i18n/domain.js";
 import DrillDown from "../CommandCenter/DrillDown.jsx";
 import ApiClient from "../../api-client.js";
 import { AlertIcon } from "../icons.jsx";
@@ -130,12 +131,6 @@ const AGENT_DIM_COLORS = {
 // evaluate_invocation.py) — shown explicitly in the UI per Mariana's
 // tech-lead-audit answer (2026-08-20: "Las dimensiones de evaluación deben
 // estar claras y ser explicitas en la plataforma"), not left as bare labels.
-const AGENT_DIM_DESCRIPTIONS = {
-  eficiencia: "Densidad de la respuesta vs. los pasos pedidos (heurística de longitud/caracteres por paso).",
-  acertividad: "Corrección y relevancia — evaluada por una llamada de juicio separada a Claude.",
-  formato: "Cumple el contrato de formato esperado para ese agente (heurística por tipo de agente).",
-  calidad: "Rúbrica ponderada por agente (AgentEvaluator) — combina varios criterios en un solo score."
-};
 
 // ----------------------------------------------------------------------------
 // Section blocks (P0 → P3, per SPEC_JARVIS.md §7)
@@ -259,7 +254,7 @@ const P1Section = ({ api, agentEvaluations, projectAgentEvaluations, projectId }
       {projectId && (
         <div className="p1-scope-toggle">
           <button type="button" className={scope === "global" ? "active" : ""} onClick={() => setScope("global")}>
-            Global (todos los proyectos)
+            {t("analytics.p1.scopeGlobal")}
           </button>
           <button
             type="button"
@@ -267,7 +262,9 @@ const P1Section = ({ api, agentEvaluations, projectAgentEvaluations, projectId }
             onClick={() => setScope("project")}
             disabled={!projectAgentEvaluations}
           >
-            Este proyecto {projectAgentEvaluations ? `(${projectAgentEvaluations.length})` : "(sin datos)"}
+            {projectAgentEvaluations
+              ? t("analytics.p1.scopeProjectCount", { count: projectAgentEvaluations.length })
+              : t("analytics.p1.scopeProjectNoData")}
           </button>
         </div>
       )}
@@ -276,9 +273,9 @@ const P1Section = ({ api, agentEvaluations, projectAgentEvaluations, projectId }
           <div key={dim} className="dim-legend-row">
             <dt>
               <span className="dim-legend-dot" style={{ background: AGENT_DIM_COLORS[dim] }} />
-              {dim}
+              {t(`analytics.dimensions.${dim}`)}
             </dt>
-            <dd>{AGENT_DIM_DESCRIPTIONS[dim]}</dd>
+            <dd>{t(`analytics.dimensionDescriptions.${dim}`)}</dd>
           </div>
         ))}
       </dl>
@@ -314,7 +311,7 @@ const P1Section = ({ api, agentEvaluations, projectAgentEvaluations, projectId }
                   .reverse()
                   .map((run, i) => (
                     <div key={i} className="agent-quality-run-row">
-                      <span className="pd-meta">{new Date(run.date).toLocaleString("es")}</span>
+                      <span className="pd-meta">{formatDateTime(run.date)}</span>
                       {["eficiencia", "acertividad", "formato", "calidad"].map((dim) => (
                         <span key={dim} className="agent-quality-run-score" style={{ color: AGENT_DIM_COLORS[dim] }}>
                           {Math.round(run[dim])}
@@ -529,7 +526,8 @@ function DashboardBody({ api, projects, projectId, onProjectIdChange }) {
     api
       .getProjectSprint(projectId)
       .then(setSprint)
-      .catch((err) => setSprintError(err.message));
+      // 501 = el proyecto no tiene Basecamp vinculado: es un estado, no un fallo.
+      .catch((err) => setSprintError(err.status === 501 ? t("analytics.dashboard.sprintNotLinked") : err.message));
   }, [api, projectId]);
 
   const handleApprove = (updated) => {
@@ -637,7 +635,7 @@ function DashboardBody({ api, projects, projectId, onProjectIdChange }) {
                   <ExpandableMetric
                     key={type}
                     api={api}
-                    label={t(`analytics.outputTypes.${type}`, { defaultValue: OUTPUT_TYPE_LABELS[type] || type })}
+                    label={t(`analytics.outputTypes.${type}`, { defaultValue: type })}
                     value={agg.count}
                     row={agg.rows[agg.rows.length - 1]}
                     eventType="output_count"
@@ -683,16 +681,6 @@ const SEMAPHORE_LABEL_ES = {
   archived: "Archivado"
 };
 
-const OUTPUT_TYPE_LABELS = {
-  hu: "# HU generadas",
-  spec: "Specs generadas",
-  plan: "Iteraciones de planes",
-  acta: "Actas generadas",
-  evaluacion: "Evaluaciones",
-  reconciliacion: "Reconciliaciones",
-  qa_run: "Corridas de QA",
-  pull_request: "PRs por proyecto"
-};
 
 // Real agent ids -> a stable color, so the same agent always gets the same
 // swatch. Placeholder until real per-agent photos are wired in (pendiente,

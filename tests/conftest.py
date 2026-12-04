@@ -14,7 +14,7 @@ def _isolated_env(monkeypatch):
     tmp_dir = tempfile.mkdtemp()
     monkeypatch.setenv("STORAGE_DIR", tmp_dir)
     monkeypatch.setenv("APP_API_KEYS", "test-api-key")
-    monkeypatch.setenv("JWT_SECRET", "test-secret")
+    monkeypatch.setenv("JWT_SECRET", "test-secret-de-32-bytes-o-mas-para-hs256")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-anthropic-key")
 
     import app.core.storage as storage_module

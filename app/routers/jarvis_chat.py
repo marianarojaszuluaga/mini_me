@@ -33,6 +33,10 @@ from app.services import mar_memory
 from app.services.jarvis_chat import session_manager
 from app.services.jarvis_chat.tools import TOOL_SCHEMAS, dispatch_tool
 from app.services.metrics import collector
+from app.core.errors import ApiError
+from app.schemas.user import User
+from app.services.access import check_body_project
+from app.services.auth_service import get_current_user_optional
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
@@ -100,6 +104,7 @@ async def _run_agentic_loop(
     client: AsyncAnthropic,
     system_prompt: str,
     messages: list[MessageParam],
+    user: User | None = None,
 ) -> tuple[str, list[ToolCallRecord], int, int]:
     """Runs the call -> tool_use -> tool_result -> call loop until Claude
     returns a text-only response. Returns (final_text, tool_calls,
@@ -125,9 +130,9 @@ async def _run_agentic_loop(
                 messages=messages,
             )
         except anthropic.APIStatusError as error:
-            raise HTTPException(status_code=error.status_code, detail=str(error.message)) from error
+            raise ApiError(error.status_code, "ai_provider_error", str(error.message), message=str(error.message)) from error
         except anthropic.APIError as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise ApiError(502, "ai_provider_error", str(error), message=str(error)) from error
         total_input_tokens += response.usage.input_tokens
         total_output_tokens += response.usage.output_tokens
 
@@ -142,7 +147,7 @@ async def _run_agentic_loop(
         for block in response.content:
             if block.type != "tool_use":
                 continue
-            result = await dispatch_tool(block.name, block.input)
+            result = await dispatch_tool(block.name, block.input, user=user)
             tool_calls.append(
                 ToolCallRecord(
                     tool_name=block.name,
@@ -219,7 +224,9 @@ async def get_jarvis_session(conversation_id: str) -> ChatSession:
 async def jarvis_chat(
     body: ChatRequest,
     client: AsyncAnthropic = Depends(_get_client),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> ChatTurnResponse:
+    check_body_project(body.project_id, current_user, "view")
     try:
         session = session_manager.open_or_resume(body.conversation_id, body.purpose, body.project_id)
     except ValueError as error:
@@ -232,7 +239,7 @@ async def jarvis_chat(
     messages.append({"role": "user", "content": body.message})
 
     final_text, tool_calls, input_tokens, output_tokens = await _run_agentic_loop(
-        client, system_prompt, messages
+        client, system_prompt, messages, user=current_user
     )
 
     turn = ChatTurn(

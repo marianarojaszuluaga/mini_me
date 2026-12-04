@@ -26,6 +26,7 @@ from app.schemas.user import User
 from app.services import auth_profiles
 from app.services.auth_service import get_current_user_optional
 from app.services.repositories import get_adapter
+from app.services.access import project_guard, require_admin_user
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
@@ -59,7 +60,7 @@ async def list_auth_profiles(
     return [p.to_public_dict() for p in profiles]
 
 
-@router.post("/auth-profiles", status_code=201)
+@router.post("/auth-profiles", status_code=201, dependencies=[Depends(require_admin_user())])
 async def create_auth_profile(
     body: AuthProfileCreateRequest,
     current_user: User | None = Depends(get_current_user_optional),
@@ -76,7 +77,7 @@ async def create_auth_profile(
     return profile.to_public_dict()
 
 
-@router.delete("/auth-profiles/{profile_id}")
+@router.delete("/auth-profiles/{profile_id}", dependencies=[Depends(require_admin_user())])
 async def delete_auth_profile(profile_id: str) -> dict[str, Any]:
     deleted = auth_profiles.delete_auth_profile(profile_id)
     if not deleted:
@@ -105,14 +106,14 @@ async def list_auth_profile_repos(profile_id: str) -> list[dict[str, Any]]:
 # -- Repositories (nested under a project) -----------------------------------
 
 
-@router.get("/projects/{project_id}/repositories")
+@router.get("/projects/{project_id}/repositories", dependencies=[Depends(project_guard("view"))])
 async def list_repositories(project_id: str) -> list[dict[str, Any]]:
     storage = get_storage()
     project = _find_project(storage.read_projects(), project_id)
     return project.get("repositories", [])
 
 
-@router.post("/projects/{project_id}/repositories", status_code=201)
+@router.post("/projects/{project_id}/repositories", status_code=201, dependencies=[Depends(project_guard("edit"))])
 async def connect_repository(
     project_id: str,
     body: dict[str, Any] = Body(...),
@@ -196,7 +197,7 @@ async def connect_repository(
         return new_repo.model_dump()
 
 
-@router.post("/projects/{project_id}/repositories/{repo_id}/sync")
+@router.post("/projects/{project_id}/repositories/{repo_id}/sync", dependencies=[Depends(project_guard("edit"))])
 async def retry_repository_sync(project_id: str, repo_id: str) -> dict[str, Any]:
     """BUG-009 'Reintentar': re-runs the same digest sync for one repo
     on-demand — same function the connect-time trigger and the 3h cron use,
@@ -207,7 +208,7 @@ async def retry_repository_sync(project_id: str, repo_id: str) -> dict[str, Any]
         raise HTTPException(status_code=404, detail=str(error)) from error
 
 
-@router.delete("/projects/{project_id}/repositories/{repo_id}")
+@router.delete("/projects/{project_id}/repositories/{repo_id}", dependencies=[Depends(project_guard("edit"))])
 async def disconnect_repository(project_id: str, repo_id: str) -> dict[str, Any]:
     storage = get_storage()
     projects = storage.read_projects()
@@ -223,7 +224,7 @@ async def disconnect_repository(project_id: str, repo_id: str) -> dict[str, Any]
     return {"deleted": True, "id": repo_id}
 
 
-@router.post("/projects/{project_id}/repositories/{repo_id}/branches")
+@router.post("/projects/{project_id}/repositories/{repo_id}/branches", dependencies=[Depends(project_guard("edit"))])
 async def add_branch(
     project_id: str,
     repo_id: str,

@@ -923,3 +923,168 @@
   font-size: 12px;
   padding: 2px var(--space-2x);
 }
+
+/* HU-AUD-003 · panel de aprobaciones en el rail del chat.
+   Targets táctiles ≥44px (CLAUDE.md, restraint pass). */
+.rail-approval-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rail-approval-item { display: grid; gap: 8px; }
+.rail-approval-summary { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.rail-approval-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rail-approval-btn { min-height: 44px; min-width: 44px; padding: 0 14px; }
+.rail-approval-btn:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
+.chat-approvals-band { padding: 12px 16px; border-top: 1px solid hsl(var(--border)); display: grid; gap: 8px; }
+
+/* HU-AUD-005 · chat en teléfono: el rail va debajo de la conversación y el
+   composer se apila para que "Start session" no se recorte (AC-005-7). */
+@media (max-width: 899px) {
+  .chat-body { flex-direction: column; }
+  .chat-body .chat-history { padding: 16px; }
+  .chat-status-rail {
+    width: auto;
+    max-height: 40%;
+    border-left: 0;
+    border-top: 1px solid hsl(var(--border));
+    padding: 12px 16px;
+  }
+  .chat-empty-state { padding: 16px; }
+  .chat-project-picker { padding: 10px 16px 0; flex-wrap: wrap; }
+  .chat-input-row { flex-wrap: wrap; padding: 0 16px 12px; }
+  .chat-input { flex-basis: 100%; }
+  .chat-send-button { min-height: 44px; margin-left: auto; }
+  .chat-approvals-band { padding: 12px 16px; }
+}
+
+/* Resultados recientes de aprobaciones: color + texto, nunca solo color. */
+.rail-approval-results { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.rail-approval-results:empty { display: none; }
+.rail-approval-result { padding: 8px 10px; border-radius: 8px; background: hsl(var(--text) / 0.04); border-left: 3px solid hsl(var(--border)); }
+.rail-approval-result-ok { border-left-color: hsl(var(--accent)); }
+.rail-approval-result-error { border-left-color: hsl(0 72% 50%); }
+.rail-approval-outcome { font-size: 12.5px; line-height: 1.4; margin-top: 4px; color: hsl(var(--text-2)); overflow-wrap: anywhere; white-space: pre-wrap; }
+.rail-approval-recent-label { margin-top: 14px; margin-bottom: 0; }
+.rail-approval-notice { margin-top: 10px; font-size: 12.5px; }
+.rail-approval-history-btn { margin-top: 10px; width: 100%; }
+.rail-approval-meta { font-size: 11.5px; color: hsl(var(--text-3)); margin-top: 4px; }
+.approvals-history-list { max-height: 60vh; overflow-y: auto; margin: 0; }
+.drilldown-content:focus { outline: none; }
+
+/* Miembros y roles (E-1 / E-3) — superficie utilitaria: sin motion, un solo acento. */
+.pd-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2x);
+  border-radius: var(--radius-material-small);
+  box-shadow: var(--shadow-border-base);
+  color: hsl(var(--ds-gray-900));
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pd-members-list {
+  list-style: none;
+  margin: var(--space-2x) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1x);
+}
+
+.pd-member-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2x);
+  min-height: 44px;
+  padding: var(--space-1x) var(--space-2x);
+  border-radius: var(--radius-material-base);
+  box-shadow: var(--shadow-border-base);
+}
+
+.pd-member-email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: hsl(var(--ds-gray-1000));
+}
+
+.pd-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2x);
+}
+
+.pd-member-actions select,
+.pd-members-add select,
+.pd-members-add input {
+  min-height: 44px;
+  padding: 0 var(--space-2x);
+  border: none;
+  border-radius: var(--radius-material-small);
+  box-shadow: var(--shadow-border-base);
+  background: hsl(var(--ds-background-100));
+  color: hsl(var(--ds-gray-1000));
+  font-size: 13px;
+}
+
+.pd-member-actions .btn-link {
+  min-height: 44px;
+}
+
+.pd-member-remove {
+  color: hsl(var(--ds-red-900));
+}
+
+.pd-members-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2x);
+}
+
+.pd-members-add input {
+  flex: 1 1 200px;
+}
+
+/* Invitaciones (registro cerrado) */
+.pd-member-pending .pd-member-email {
+  color: hsl(var(--ds-gray-900));
+}
+
+.invite-link {
+  margin: var(--space-2x) 0;
+  padding: var(--space-2x) var(--space-3x);
+  border-radius: var(--radius-material-base);
+  box-shadow: var(--shadow-border-base);
+}
+
+.invite-link-title {
+  margin: 0 0 var(--space-1x);
+  font-weight: 600;
+  color: hsl(var(--ds-gray-1000));
+}
+
+.invite-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2x);
+  margin-top: var(--space-2x);
+}
+
+.invite-link-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-2x);
+  border: none;
+  border-radius: var(--radius-material-small);
+  box-shadow: var(--shadow-border-base);
+  background: hsl(var(--ds-background-100));
+  color: hsl(var(--ds-gray-1000));
+  font-size: 12px;
+}
+
+.invite-link-row .btn-primary,
+.invite-link-row .btn-link {
+  min-height: 44px;
+}

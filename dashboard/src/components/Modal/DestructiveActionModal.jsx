@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Modal from "./Modal.jsx";
 
 const ALERT_ICON = (
@@ -37,6 +38,7 @@ export default function DestructiveActionModal({
   bandText,
   onConfirm
 }) {
+  const { t } = useTranslation();
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +56,7 @@ export default function DestructiveActionModal({
       await onConfirm();
       setTyped("");
     } catch (err) {
-      setError(err.message || "No se pudo completar la acción.");
+      setError(err.message || t("destructive.failed"));
     }
     setBusy(false);
   };
@@ -64,7 +66,7 @@ export default function DestructiveActionModal({
       <div>{description}</div>
       <div>
         <label className="field-label">
-          Escribe "{verificationPhrase}" ({verificationLabel}) para confirmar
+          {t("destructive.typeToConfirm", { phrase: verificationPhrase, label: verificationLabel })}
         </label>
         <input
           className="field-input"
@@ -76,12 +78,12 @@ export default function DestructiveActionModal({
       </div>
       <div className="modal-note">
         {ALERT_ICON}
-        {bandText || `${confirmLabel} — esta acción no se puede deshacer.`}
+        {bandText || t("destructive.cannotUndo", { label: confirmLabel })}
       </div>
       {error && <div className="flag">{ALERT_ICON} {error}</div>}
       <div className="modal-actions">
         <button type="button" className="btn-cancel" onClick={handleClose} disabled={busy}>
-          Cancelar
+          {t("common.cancel")}
         </button>
         <button
           type="button"
@@ -89,7 +91,7 @@ export default function DestructiveActionModal({
           onClick={handleConfirm}
           disabled={busy || typed !== verificationPhrase}
         >
-          {busy ? "Eliminando..." : confirmLabel}
+          {busy ? t("destructive.working") : confirmLabel}
         </button>
       </div>
     </Modal>

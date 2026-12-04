@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Sidebar from "./Sidebar/Sidebar.jsx";
 import ChatPanel from "./CommandCenter/ChatPanel.jsx";
 import ProjectsView from "./Projects/ProjectsView.jsx";
@@ -15,8 +16,34 @@ import "./app-shell.css";
  * views (Jarvis Chat / Proyectos / Dashboard / Memoria de Mar), with
  * Integraciones staying a modal (deliberate — see §2's rationale).
  */
+const VIEW_TITLE_KEY = {
+  chat: "sidebar.talkToJarvis",
+  projects: "sidebar.projects",
+  lifecycle: "sidebar.lifecycle",
+  dashboard: "sidebar.dashboard",
+  mar: "sidebar.marMemory",
+};
+
 export default function AppShell({ api, agents, phases, onLogout }) {
+  const { t } = useTranslation();
   const [view, setView] = useState("chat");
+  // HU-AUD-005 (D-07): por debajo de 900px el sidebar es un panel desplazable.
+  // En escritorio este estado no tiene efecto visual.
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  const navigate = (next) => {
+    setView(next);
+    setMenuOpen(false);
+  };
   const [integrationsOpen, setIntegrationsOpen] = useState(false);
   const [projects, setProjects] = useState([]);
   // Deep-link real: clickear un proyecto en "Ciclo de vida" navega a
@@ -34,14 +61,35 @@ export default function AppShell({ api, agents, phases, onLogout }) {
     <div className="app-shell">
       <Sidebar
         activeView={view}
-        onNavigate={setView}
-        onOpenIntegrations={() => setIntegrationsOpen(true)}
+        onNavigate={navigate}
+        mobileOpen={menuOpen}
+        onOpenIntegrations={() => {
+          setMenuOpen(false);
+          setIntegrationsOpen(true);
+        }}
         onLogout={onLogout}
         api={api}
         projectCount={projects.filter((p) => p.status !== "archived").length}
       />
 
+      {menuOpen && <div className="app-shell-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+
       <main className="app-shell-main">
+        <div className="app-shell-topbar">
+          <button
+            type="button"
+            className="app-shell-menu-btn"
+            aria-expanded={menuOpen}
+            aria-controls="app-sidebar"
+            aria-label={menuOpen ? t("sidebar.closeMenu") : t("sidebar.openMenu")}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <span className="app-shell-topbar-title">{t(VIEW_TITLE_KEY[view] || "sidebar.brandName")}</span>
+        </div>
         {view === "chat" && <ChatPanel api={api} projects={projects} />}
         {view === "projects" && (
           <ProjectsView
@@ -58,7 +106,7 @@ export default function AppShell({ api, agents, phases, onLogout }) {
             phases={phases}
             onOpenProject={(project) => {
               setLifecycleOpenProjectId(project.id);
-              setView("projects");
+              navigate("projects");
             }}
           />
         )}

@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { phaseTitle, stepLabel } from "../../i18n/domain.js";
 import "./lifecycle.css";
 
 // Ciclo de vida del proyecto (2026-08-24, Mariana: "Deberíamos tenerlo como
@@ -41,7 +42,7 @@ export default function LifecycleView({ projects, phases, onOpenProject }) {
                 <div className="lifecycle-col-head" style={{ borderTopColor: PHASE_ACCENTS[phase.id] || "var(--border-strong)" }}>
                   <span className="lifecycle-col-num">{phase.id}</span>
                   <div>
-                    <div className="lifecycle-col-title">{phase.title}</div>
+                    <div className="lifecycle-col-title">{phaseTitle(t, phase)}</div>
                     <div className="lifecycle-col-count">{t("lifecycle.projectCount", { count: projectsInPhase.length })}</div>
                   </div>
                 </div>
@@ -50,7 +51,7 @@ export default function LifecycleView({ projects, phases, onOpenProject }) {
                   {projectsInPhase.map((project) => (
                     <button key={project.id} className="lifecycle-card" onClick={() => onOpenProject?.(project)}>
                       <div className="lifecycle-card-name">{project.name}</div>
-                      <div className="lifecycle-card-step">{project.currentStep || t("lifecycle.startingStep")}</div>
+                      <div className="lifecycle-card-step">{stepLabel(t, project.currentStep) || t("lifecycle.startingStep")}</div>
                     </button>
                   ))}
                 </div>

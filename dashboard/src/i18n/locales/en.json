@@ -31,14 +31,20 @@
     "googleButton": "Continue with Google",
     "googleNotConfigured": "Google login isn't configured on this server",
     "googleLoading": "Loading Google...",
-    "switchToRegister": "Don't have an account? Create one",
-    "switchToLogin": "Already have an account? Sign in",
-    "orAppKey": "Prefer to sign in with your App API Key?",
-    "appKeyPlaceholder": "App API Key",
+    "switchToRegister": "Create my account with this invitation",
+    "switchToLogin": "I already have an account: sign in",
     "errors": {
       "invalidEmail": "Enter a valid email address.",
       "passwordTooShort": "Password must be at least 8 characters.",
       "nameRequired": "Enter your name."
+    },
+    "googleAuthFailed": "Could not sign in with Google",
+    "setupTitle": "Create the administrator account",
+    "setupBody": "This is a new installation: this first account will manage the rest.",
+    "inviteOnly": "No account? Access is by invitation only: ask your team for a link.",
+    "invite": {
+      "toProject": "You were invited to the project \"{{project}}\" as {{role}}.",
+      "toPlatform": "You were invited to Mini me."
     }
   },
   "sidebar": {
@@ -53,7 +59,16 @@
     "marMemory": "Mar's Memory",
     "settings": "Settings",
     "language": "Language",
-    "logout": "Log out"
+    "logout": "Log out",
+    "lifecycle": "Lifecycle",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menuTitle": "Menu",
+    "status": {
+      "ok": "Operational",
+      "http": "Down — /health returned {{status}}",
+      "unreachable": "Down — backend not responding"
+    }
   },
   "projects": {
     "modal": {
@@ -75,26 +90,45 @@
     },
     "defaultOwner": "unassigned",
     "semaphore": {
-      "onTrack": "On track",
-      "attention": "Attention",
-      "blocked": "Blocked"
+      "sinDatos": "No data",
+      "sinEvidencia": "No evidence",
+      "trazado": "Traced",
+      "incumple": "Failing"
     },
     "backLink": "← Projects",
     "heading": {
       "loading": "Projects",
       "count_one": "{{count}} project",
       "count_other": "{{count}} projects",
-      "blockedSub_one": "{{count}} blocked by unresolved reconciliation gaps",
-      "blockedSub_other": "{{count}} blocked by unresolved reconciliation gaps"
+      "incumpleSub_one": "{{count}} failing",
+      "incumpleSub_other": "{{count}} failing"
     },
     "loading": "Loading projects...",
     "card": {
       "phase": "Phase {{phase}} · {{step}}"
     },
     "stats": {
-      "gaps": "Gaps",
       "alerts": "Alerts",
-      "decisions": "Decisions"
+      "decisions": "Decisions",
+      "acNoTest": "ACs w/o test"
+    },
+    "reason": {
+      "no_repos": "No repositories connected",
+      "reconciliation_pending": "Reconciliation pending",
+      "ac_trazado": "Tests linked — no CI result",
+      "ac_no_cumple_one": "{{count}} AC not met",
+      "ac_no_cumple_other": "{{count}} ACs not met",
+      "ac_sin_test_one": "{{count}} of {{total}} AC without a linked test",
+      "ac_sin_test_other": "{{count}} of {{total}} ACs without a linked test"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "error": {
+      "open": "Could not open the project: {{message}}",
+      "load": "Could not load projects: {{message}}",
+      "notFound": "Project not found. The list has been refreshed."
     }
   },
   "settings": {
@@ -114,7 +148,14 @@
       "purple": "Purple",
       "orange": "Orange"
     },
-    "hint": "Saved per user — next time you open the app, it starts with this config."
+    "hint": "Saved per user — next time you open the app, it starts with this config.",
+    "storage": {
+      "label": "Storage",
+      "persistent": "Persistent (Redis)",
+      "ephemeral": "Local file — may be lost on restart",
+      "loading": "Checking…",
+      "unknown": "Unavailable"
+    }
   },
   "integrations": {
     "title": "Integrations",
@@ -158,7 +199,8 @@
         "label": "Basecamp",
         "sub": "Projects + sprints (linked to tasks)"
       }
-    }
+    },
+    "adminOnly": "Connected accounts belong to the whole organization: only an admin can connect or add them."
   },
   "marMemory": {
     "title": "Mar's Memory",
@@ -240,6 +282,28 @@
       "loadSession": "Could not load that conversation.",
       "endSession": "Error ending the session.",
       "sendMessage": "Error sending the message to Jarvis."
+    },
+    "approvals": {
+      "title": "Pending approvals",
+      "empty": "Nothing waiting for your approval.",
+      "loadError": "Could not load approvals.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejected": "Rejected. Nothing was run.",
+      "failed": "Failed: {{error}}. Ask Jarvis again to retry.",
+      "memorySaved": "Approved. Memory saved ({{id}}).",
+      "agentOutput": "Approved. {{agent}} replied: {{output}}",
+      "agentNotRun": "Approved, but {{agent}} did not run: {{reason}}",
+      "done": "Approved and run.",
+      "alreadyResolved": "Already resolved.",
+      "recentTitle": "Recently resolved",
+      "viewHistory": "View history",
+      "historyTitle": "Approval history",
+      "historyLoading": "Loading history...",
+      "historyEmpty": "No approvals have been resolved yet.",
+      "resolvedMeta": "{{when}} · by {{who}}",
+      "byApiKey": "App API Key (no user)",
+      "cannotResolve": "Waiting for someone allowed to decide (owner, PM or admin)."
     }
   },
   "analytics": {
@@ -277,7 +341,10 @@
       "qualityOverTime": "Quality over time by agent (4 dimensions, HU-008)",
       "noEvaluations": "No evaluations recorded yet.",
       "evaluationsCount": "{{count}} evaluations",
-      "viewLatestEvaluation": "view most recent raw evaluation"
+      "viewLatestEvaluation": "view most recent raw evaluation",
+      "scopeGlobal": "Global (all projects)",
+      "scopeProjectCount": "This project ({{count}})",
+      "scopeProjectNoData": "This project (no data)"
     },
     "p2": {
       "title": "P2 — Context and trend",
@@ -316,7 +383,8 @@
       "noOutputsProject": "No outputs recorded yet for this project.",
       "systemHealth": "System health",
       "allProjects": "All projects",
-      "exploreAgentQuality": "Explore agent quality"
+      "exploreAgentQuality": "Explore agent quality",
+      "sprintNotLinked": "this project has no Basecamp linked"
     },
     "projectStatus": {
       "active": "In progress",
@@ -337,6 +405,12 @@
     "avatars": {
       "noAgentsYet": "No agents invoked yet for this project.",
       "noPhotoYet": "No real photo yet: {{agents}} — color placeholder in the meantime."
+    },
+    "dimensionDescriptions": {
+      "eficiencia": "Response density vs. requested steps (length/characters-per-step heuristic).",
+      "acertividad": "Correctness and relevance — scored by a separate judging call to Claude.",
+      "formato": "Meets the output format contract expected for that agent (per-agent-type heuristic).",
+      "calidad": "Per-agent weighted rubric (AgentEvaluator) — combines several criteria into one score."
     }
   },
   "lifecycle": {
@@ -381,6 +455,301 @@
       "failed": "Failed",
       "retry": "Retry",
       "retrying": "Retrying..."
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "destructive": {
+    "failed": "The action could not be completed.",
+    "typeToConfirm": "Type \"{{phrase}}\" ({{label}}) to confirm",
+    "working": "Working...",
+    "cannotUndo": "{{label}} — this action cannot be undone."
+  },
+  "projectDetail": {
+    "sections": {
+      "fases": "Project lifecycle",
+      "brain": "Project Brain",
+      "repos": "Linked repositories",
+      "basecamp": "Basecamp",
+      "timeline": "Activity timeline",
+      "members": "Members"
+    },
+    "status": {
+      "cumple": "Met",
+      "noCumple": "Not met",
+      "gap": "Gap",
+      "sinTest": "No test",
+      "conTest": "Test, no result",
+      "noReconciliable": "Not reconcilable",
+      "open": "Open (legacy)",
+      "closed": "Closed (legacy)"
+    },
+    "loadingPhases": "Loading phases...",
+    "noSelection": "Select a project to see its details.",
+    "agents": {
+      "invokeTitle": "Invoke {{agent}} for this project",
+      "noneTooling": "no agents (tooling)"
+    },
+    "recon": {
+      "title": "Reconciliation",
+      "running": "Reconciling...",
+      "run": "Reconcile now",
+      "empty": "No reconciliation results yet. Run \"Reconcile now\".",
+      "testRef": "Test: {{ref}}",
+      "notes": {
+        "no_repositories": "No repositories are connected to this project: real evidence can't be verified."
+      },
+      "reasons": {
+        "no_parseable_ac": "No readable acceptance criteria found (sections 2.1/2.2/2.3 missing or empty)."
+      },
+      "help": {
+        "sin_test": "Add a \"# @ac:{{acId}}\" (Python) or \"// @ac:{{acId}}\" (JS/TS) comment next to the test that covers this criterion, in the connected repo.",
+        "con_test_sin_resultado": "A test is linked, but no connected CI reports whether it passed. Connect CI to close this gap.",
+        "no_reconciliable": "This story has no readable acceptance criteria: check its format.",
+        "none": "No action is defined for this status yet."
+      },
+      "lastRun": "Last run: {{when}}"
+    },
+    "brain": {
+      "noDecisions": "No decisions recorded yet.",
+      "noAlerts": "No open alerts.",
+      "decisionLog": "Decision log ({{count}})",
+      "alerts": "Alerts ({{count}})"
+    },
+    "repos": {
+      "selectEnv": "Select an environment (prod or develop).",
+      "connectTitle": "Connect repository",
+      "authProfile": "Auth Profile",
+      "repository": "Repository",
+      "loadingRepos": "Loading the account's repositories...",
+      "private": "(private)",
+      "environment": "Environment",
+      "environmentRequired": "Environment (required)",
+      "branches": "Branches to monitor",
+      "removeBranch": "Remove {{branch}}",
+      "branchPlaceholder": "branch to monitor (e.g. develop)",
+      "connecting": "Connecting...",
+      "connect": "Connect",
+      "selectRepo": "Select a repository",
+      "manualInstead": "Enter owner/repo manually instead",
+      "backToList": "Back to the real list",
+      "noEnvironment": "no environment",
+      "addRepo": "Add repository",
+      "integrate": "Connect repo",
+      "add": "Add",
+      "noAuthProfile": "There is no Auth Profile yet. Create one first (Auth Profiles section) before you can connect a repository.",
+      "lastSync": "Last sync",
+      "never": "never",
+      "retrying": "Retrying…",
+      "retry": "Retry",
+      "notSyncedYet": "Not synced yet",
+      "emptyTitle": "No repository connected",
+      "emptyBody": "Reconciliation can't verify code without at least one repository.",
+      "title": "Repositories ({{count}})",
+      "syncError": "Sync error",
+      "addBranchPlaceholder": "+ branch to monitor"
+    },
+    "loadingAuthProfiles": "Loading Auth Profiles...",
+    "timeline": {
+      "loading": "Loading timeline...",
+      "empty": "No activity recorded yet."
+    },
+    "basecamp": {
+      "loadingMirror": "Loading the real Basecamp mirror...",
+      "noCardTables": "No Card Tables in the mirror yet.",
+      "authProfile": "Basecamp Auth Profile",
+      "project": "Real Basecamp project",
+      "loadingProjects": "Loading real projects...",
+      "selectProject": "Select a project",
+      "cardTables": "Card Table(s) — real source of the \"current sprint\"",
+      "loadingCardTables": "Loading real Card Tables...",
+      "noCardTablesInProject": "This Basecamp project has no Card Tables.",
+      "saving": "Saving...",
+      "link": "Link",
+      "edit": "Edit",
+      "linkTitle": "Link Basecamp",
+      "unlink": "Unlink",
+      "notLinked": "No Basecamp linked",
+      "notLinkedBody": "Without it, the real project mirror and its Card Tables can't be shown.",
+      "integrate": "Connect Basecamp",
+      "sprintLegacyError": "Sprint (to-do list, legacy): {{error}}",
+      "lastSync": "Last sync: {{when}}",
+      "noAuthProfile": "No Basecamp Auth Profile connected yet.",
+      "linkedTo": "Linked to"
+    },
+    "archive": {
+      "button": "Archive project",
+      "title": "Archive project",
+      "confirm": "Archive",
+      "verifyLabel": "project name",
+      "body": "You are about to archive {{name}} and remove it from the Projects view. No data is deleted: it stays archived and can be restored. Its linked repositories and Basecamp stop syncing while it is archived.",
+      "band": "Archiving {{name}} removes it from the Projects view. It can be restored later; no data is deleted."
+    },
+    "members": {
+      "title": "Members and roles",
+      "help": "Owner: everything, including managing members. PM: views and edits (repos, reconciliation, project approvals). Viewer: read-only.",
+      "loading": "Loading members...",
+      "noOwner": "No owner (legacy project)",
+      "empty": "No other members yet.",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "pm": "PM",
+        "viewer": "Viewer",
+        "technical": "Technical access"
+      },
+      "roleFor": "Role for {{email}}",
+      "makeOwner": "Make owner",
+      "remove": "Remove",
+      "email": "Person's email",
+      "emailPlaceholder": "person@company.com",
+      "role": "Role",
+      "transferTitle": "Transfer the project",
+      "transferBody": "{{email}} will become the owner of \"{{name}}\". You will stay as PM and will no longer be able to manage members or archive it.",
+      "transferVerify": "Type the email to confirm",
+      "transferConfirm": "Transfer",
+      "transferBand": "Changes who controls the project",
+      "invite": "Invite",
+      "revoke": "Revoke",
+      "pendingUntil": "invitation pending until {{date}}"
+    }
+  },
+  "phases": {
+    "planning": {
+      "title": "Planning & Scheduler",
+      "summary": "Scope backlog + progress baseline"
+    },
+    "backend": {
+      "title": "Backend Development + API Documentation",
+      "summary": "Validated implementation"
+    },
+    "frontend": {
+      "title": "Web or App Frontend (UI Integration)",
+      "summary": "Working frontend (web or app)"
+    },
+    "integration_quality": {
+      "title": "Integration & Quality (Sonar + MCP Integration + Videos)",
+      "summary": "Sonar quality gate"
+    },
+    "deploy": {
+      "title": "CI/CD Deployment (Containers or Apps)",
+      "summary": "Service deployed or app published to stores"
+    }
+  },
+  "steps": {
+    "iniciando": "starting",
+    "lock_scope": "Scope lock + baseline",
+    "milestones": "Milestones (client-facing)",
+    "dod": "Definition of Done",
+    "estimation": "Estimation",
+    "reconciliation": "Scope ↔ capacity ↔ date reconciliation",
+    "timeline": "Timeline",
+    "transversales": "Cross-cutting concerns"
+  },
+  "app": {
+    "loading": "Loading..."
+  },
+  "errors": {
+    "unexpected_error": "Something went wrong: {{message}}",
+    "validation_error": "Missing or invalid data: {{fields}}",
+    "not_found": "That route doesn't exist on the server.",
+    "method_not_allowed": "Operation not allowed on this route.",
+    "auth_required": "Sign in to continue.",
+    "auth_invalid_token": "Your session is invalid or has expired. Sign in again.",
+    "server_misconfigured": "The server is not configured (access keys missing).",
+    "email_taken": "That email is already registered.",
+    "invalid_credentials": "Wrong email or password.",
+    "google_not_configured": "Google sign-in is not configured on the server.",
+    "google_token_invalid": "Google didn't return a valid identity.",
+    "user_not_found": "Your account no longer exists.",
+    "project_not_found": "Project not found.",
+    "phase_not_found": "Phase not found.",
+    "unknown_phase": "Phase \"{{phase}}\" doesn't exist.",
+    "unknown_agent": "Agent \"{{agent}}\" doesn't exist.",
+    "phase_step_unmapped": "No agent is assigned to step \"{{step}}\" of phase \"{{phase}}\".",
+    "phase_agent_mismatch": "{{agent}} isn't assigned to phase \"{{phase}}\".",
+    "ai_provider_error": "The AI provider returned an error: {{message}}",
+    "qa_sweep_not_found": "QA review not found.",
+    "qa_review_fields_required": "Specify the reviewer (PM or TechLead) and the verdict.",
+    "project_name_content_required": "Project name and content are required.",
+    "changelog_not_found": "Changelog entry not found.",
+    "mar_memory_not_found": "Mar's memory entry not found.",
+    "tool_not_found": "Tool {{tool}} doesn't exist.",
+    "tool_failed": "Tool {{tool}} failed.",
+    "toolchain_invalid": "The tool sequence is invalid.",
+    "workflow_not_found": "Workflow not found.",
+    "conversation_not_found": "Conversation not found.",
+    "conversation_closed": "That conversation has ended. Start a new one.",
+    "purpose_required": "Give the conversation a purpose before starting.",
+    "approval_not_found": "Approval not found.",
+    "approval_already_resolved": "This approval was already resolved.",
+    "auth_profile_not_found": "Auth Profile not found.",
+    "auth_profile_provider_mismatch": "The Auth Profile belongs to a different provider than the repository.",
+    "auth_profile_not_basecamp": "That Auth Profile isn't a Basecamp one.",
+    "auth_profile_no_account": "That Auth Profile has no Basecamp account.",
+    "repo_fields_required": "Provider, owner and repository are required.",
+    "environment_required": "Choose an environment (prod or develop).",
+    "branch_required": "Branch is required.",
+    "repository_not_connected": "That repository isn't connected to this project.",
+    "repository_already_connected": "That repository is already connected with that environment.",
+    "repository_access_denied": "Couldn't verify access to the repository with this Auth Profile.",
+    "repo_list_failed": "Couldn't list repositories (provider returned {{status}}). Check that the token is still valid.",
+    "unknown_repo_provider": "Unsupported repository provider: {{provider}}.",
+    "unknown_oauth_provider": "Unsupported sign-in provider: {{provider}}.",
+    "oauth_not_configured": "The {{provider}} connection isn't configured on the server.",
+    "oauth_exchange_failed": "{{provider}} rejected the connection. Try again.",
+    "basecamp_link_fields_required": "Choose the Basecamp account and project.",
+    "card_tables_required": "Choose at least one Card Table.",
+    "basecamp_no_account": "That identity has no Basecamp 4/5 account.",
+    "basecamp_not_linked": "This project has no Basecamp linked.",
+    "basecamp_no_card_tables": "This project has no Card Tables chosen as the sprint source yet.",
+    "basecamp_profile_missing": "No Basecamp Auth Profile connected for account {{accountId}}.",
+    "basecamp_category_invalid": "Category {{categoryId}} doesn't exist in the Message Board.",
+    "basecamp_no_token": "The Basecamp Auth Profile has no token connected.",
+    "basecamp_token_expired": "The Basecamp token expired or was revoked. Reconnect the Auth Profile.",
+    "basecamp_project_inaccessible": "The linked Basecamp project doesn't exist or isn't accessible with this token.",
+    "basecamp_no_todolists": "The Basecamp project has no to-do lists yet.",
+    "basecamp_no_message_board": "That Basecamp project has no Message Board enabled.",
+    "publication_not_found": "Publication not found.",
+    "publication_retry_no_memory": "There isn't enough sprint data to retry the publication.",
+    "publish_approval_missing": "Publishing requires an approval, and the given one doesn't exist.",
+    "publish_approval_wrong_kind": "The given approval isn't a Basecamp publication approval.",
+    "publish_approval_not_approved": "Publishing requires an approval that has been approved.",
+    "publish_disabled": "Basecamp publishing is turned off for this project.",
+    "publish_on_start_disabled": "This project doesn't publish on sprint start.",
+    "publish_on_close_disabled": "This project doesn't publish on sprint close.",
+    "user_email_not_found": "There is no account with the email {{email}}. Ask them to sign up first.",
+    "member_is_owner": "That person already owns the project.",
+    "member_already_exists": "{{email}} is already a member of the project.",
+    "member_not_found": "That person is not a member of the project.",
+    "forbidden_project_edit": "Your role in this project is read-only. Ask the owner to make you a PM.",
+    "forbidden_project_manage": "Only the project owner or an admin can do this.",
+    "forbidden_admin_only": "Only an admin can do this.",
+    "approval_requires_user": "Approvals must be resolved by a person: sign in with your account, not the App API Key.",
+    "approval_requires_admin": "This approval is not tied to a project: only an admin can resolve it.",
+    "approval_forbidden": "Your role in this project does not allow resolving this approval.",
+    "server_misconfigured_jwt": "Sign-in is disabled: JWT_SECRET is not configured on the server (at least 32 characters). Tell whoever manages the deployment.",
+    "invitation_invalid": "This invitation link is invalid, already used or expired. Ask whoever invited you for a new one.",
+    "invitation_not_found": "That invitation is no longer pending.",
+    "invitation_use_login": "You already have an account with that email: sign in to accept the invitation.",
+    "registration_invite_only": "Sign-up is by invitation only. Ask your team for a link.",
+    "setup_requires_admin_emails": "ADMIN_EMAILS must be set on the server before creating the first account.",
+    "api_key_route_not_allowed": "The App API Key is only for integrations (for example, sending meeting notes). Sign in with your account."
+  },
+  "invites": {
+    "created": "Invitation created for {{email}}",
+    "howTo": "Copy the link and send it through the channel you use with that person. It is only shown now and expires in 7 days.",
+    "linkLabel": "Invitation link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "done": "Done",
+    "platformTitle": "Invite to the platform",
+    "platformHelp": "For people who don't have a project yet. To add someone to a project, invite them from the project's Members tab.",
+    "roles": {
+      "member": "Member",
+      "admin": "Admin"
     }
   }
 }
