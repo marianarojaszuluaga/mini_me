@@ -55,6 +55,7 @@ Un PM que vea el semáforo verde en un proyecto sin datos, o una publicación au
 ### P0-2 · Jarvis escribe sin confirmación y Minime publica solo
 - **Causa técnica.** En `app/services/jarvis_chat/tools.py`, `invoke_agent` (llamada a LLM, costo, escritura de outputs) y `write_mar_memory` (escritura persistente) se resuelven dentro del loop agéntico. `app/routers/jarvis_chat.py` no tiene ningún gate: la búsqueda de `confirm|approv|human` no devuelve nada.
 - **Causa de publicación.** `app/services/basecamp_publisher.py` `render_sprint_started/closed` agrega "Publicado automáticamente por Minime" (líneas 112 y 132). Publica en un tablero de Basecamp, que suele ser visible para el cliente, sin revisión humana.
+  > **Corregido el 2026-12-04 (ver §9):** `publish_event` no tiene llamador en la app; el texto "automáticamente" está en las plantillas, pero hoy nada dispara la publicación. El riesgo es futuro, no actual.
 - **Impacto.** Una frase ambigua puede disparar agentes y reescribir la memoria del sistema. Y un cliente puede ver publicaciones que nadie aprobó. Para "gobernanza" esto es un problema de diseño, no de cosmética.
 - **Fix.**
   - Patrón **propose → preview → approve** para toda acción que escriba fuera del sistema o tenga costo: Basecamp, memoria, invocaciones de agente.
@@ -168,8 +169,34 @@ Lo que un FDPM necesita en los primeros 2 minutos del día: **qué cambió desde
 - Sin sesión con usuarios reales ni entrevistas a PMs. Las recomendaciones de §5 y §6 son de análisis, no de investigación con usuarios.
 - Sin el pase completo de `apple-design` por no estar instalada (ver §2).
 
+## 9. Correcciones a este informe (2026-12-04)
+
+Al implementar las correcciones (`specs/2026-11-25-auditoria-ux/`) se verificó el código con más detalle. Tres afirmaciones de este informe no eran exactas:
+
+1. **P0-2, publicación a Basecamp.** Dice que Minime publica solo al iniciar o cerrar sprint. `publish_event` no tiene llamador: solo se reintentan filas ya existentes. Se añadió igual el contrato de aprobación (`approval_id` obligatorio) para que el futuro disparador nazca gobernado.
+2. **P0-2, `invoke_agent`.** Dice que escribe outputs en el Brain. No lo hace: registra actividad y devuelve el texto. El costo y la ejecución sin confirmación sí eran reales.
+3. **No detectado en la auditoría:** `write_mar_memory` nunca funcionaba desde Jarvis por valores de `type`/`source` inválidos. Corregido.
+
+## 10. Estado tras las correcciones (2026-12-04)
+
+| Hallazgo | Estado | HU |
+|---|---|---|
+| P0-1 Semáforo invertido | Resuelto: regla explícita, nunca verde sin datos | HU-AUD-001 |
+| P0-2 Escrituras sin confirmación | Resuelto: cola de aprobaciones + panel en el chat; publicación exige aprobación | HU-AUD-002 |
+| P0-3 Catálogo de agentes | Resuelto: descripción generada desde el registro (26) | HU-AUD-003 |
+| P0-4 Teléfono | Resuelto: panel de menú desplazable, sin scroll horizontal a 368 px | HU-AUD-005 |
+| P0-5 Idioma mezclado | Resuelto en detalle de proyecto, modales, sidebar y chat | HU-AUD-004 |
+| P1-3 Accesibilidad / movimiento | Resuelto: tarjetas `button`, foco visible, `prefers-reduced-motion` | HU-AUD-006 |
+| P1-7 Almacenamiento invisible | Resuelto: fila en Configuración | HU-AUD-008 |
+| CORS con comodín | Resuelto: lista explícita | HU-AUD-007 |
+| P1-1, P1-4, P1-5, P1-6, P1-8, P1-10 | Abiertos (épicas) | — |
+
+Detalle de lo verificado y la deuda: `specs/2026-11-25-auditoria-ux/05-vale-revision.md`.
+
 ## Evidencias
 
 - [desktop-projects.png](./desktop-projects.png): proyecto vacío en verde, 1280 px.
 - [desktop-chat.png](./desktop-chat.png): home de Jarvis, 1280 px.
 - [phone-chat.png](./phone-chat.png): shell en 368 px, contenido recortado.
+- [phone-projects-after.png](./phone-projects-after.png) y [phone-menu-after.png](./phone-menu-after.png): después de las correcciones, 368 px.
+- [desktop-approvals-after.png](./desktop-approvals-after.png): resultados de aprobaciones (rechazada, aprobada, falló).
