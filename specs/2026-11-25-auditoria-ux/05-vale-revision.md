@@ -55,12 +55,20 @@ Capturas: `qa/audit-2026-11-25/phone-projects-after.png`, `phone-menu-after.png`
 
 ## 4. Deuda abierta
 
-Actualizado 2026-12-04 (segunda pasada):
+Actualizado 2026-12-04 (tercera pasada: roles, seguridad, CI):
 
-1. **Aprobaciones sin dueño por usuario** (D-03): sin `projectId`, cualquier credencial válida puede aprobar. Mitigado: cada aprobación registra ahora `resolvedBy` (email del usuario, o `app-api-key`). Se cierra con E-1 y E-3 del `backlog.md`.
-2. **Sin CI ni tests de frontend** (P1-10): pendiente de decisión, E-6 del backlog. Mitigado: `npm run check:i18n` corre antes de cada build.
-3. ~~Rastros sin traducir~~ **Resuelto:** Lifecycle, Analytics, Integraciones, fases y pasos del backend, fechas y números según idioma. Un guardián (`dashboard/scripts/check-i18n.mjs`, en `prebuild`) bloquea el build si falta una traducción. Queda E-7: mensajes de error del backend en español.
-4. ~~Historial de aprobaciones~~ **Resuelto:** `GET /approvals?status=resolved&limit=` (más reciente primero), últimas 3 en el panel del chat y modal "Ver historial" con fecha y quién resolvió.
-5. **Épicas**: E-1 a E-7 en `backlog.md`.
+1. ~~Aprobaciones sin dueño por usuario~~ **Resuelto (E-1/E-3):** roles admin/member global y dueño/pm/viewer por proyecto (`app/services/access.py`). Aprobaciones globales: solo admin. Del proyecto: dueño o pm. La App API Key ya no resuelve (salvo `APPROVALS_ALLOW_API_KEY=true`). `GET /approvals` devuelve `canResolve` y el panel oculta los botones a quien no puede decidir.
+2. ~~Sin CI ni tests de frontend~~ **Resuelto (E-6):** `.github/workflows/ci.yml` (pytest, pip-audit, build con `check:i18n`, `npm audit --audit-level=high`, smoke de Playwright con roles a 1280 y 375 px) y Dependabot. `npm audit`: 0 vulnerabilidades tras subir Vite a 6.4.6.
+3. ~~Rastros sin traducir~~ **Resuelto.** También E-7: todo error de la API sale como `{detail, code, params}`; `tests/test_error_codes.py` falla si aparece un mensaje sin código o un código sin traducción.
+4. ~~Historial de aprobaciones~~ **Resuelto.**
+5. **Pendiente:** E-1 parcial (la opción "App API Key" sigue en el login; moverla a Configuración), E-2, E-4, E-5 en `backlog.md`.
+
+Hallazgos de seguridad corregidos en la tercera pasada:
+- Las rutas de repositorios, Brain (timeline, reconciliación) y QA sweeps no verificaban acceso al proyecto: cualquier usuario autenticado podía leer o modificar proyectos ajenos por id. Ahora usan `project_guard`.
+- `POST /agents/{name}/invoke`, `/agents/leo/notify`, `/orchestrate` y `/jarvis/chat` aceptaban cualquier `projectId`; las herramientas de Jarvis leían cualquier proyecto. Ahora se valida el acceso.
+- `POST/DELETE /mar/memory`: solo admin (o acceso técnico).
+- `python-jose` (PYSEC-2026-4298) reemplazado por PyJWT. Con `JWT_SECRET` por defecto o corto, en un despliegue se desactiva el login (`server_misconfigured_jwt`) en lugar de aceptar tokens falsificables.
+
+Verificación: `python3 -m pytest -q` → 186 passed. `npm run build` OK. `node scripts/smoke.mjs` → 10/10 comprobaciones (capturas en `qa/roles-2026-12-04/`).
 
 Encontrado y corregido en la segunda pasada: `Modal` y `DrillDown` solo cerraban con Escape si el foco ya estaba dentro, y no movían el foco al abrirse (`useDialogFocus`).

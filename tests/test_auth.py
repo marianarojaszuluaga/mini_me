@@ -99,3 +99,32 @@ def test_projects_are_isolated_per_user(client):
     # User B can't fetch user A's project by id either.
     get_b = client.get(f"/projects/{project_id}", headers=headers_b)
     assert get_b.status_code == 404
+
+
+# --- JWT_SECRET inseguro en un despliegue (seguridad, E-6) ---
+
+
+def test_secreto_jwt_inseguro_bloquea_sesiones_pero_no_la_api_key(client, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("JWT_SECRET", "dev-insecure-change-me")
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    get_settings.cache_clear()
+
+    resp = client.post("/auth/register", json={"email": "a@example.com", "password": "supersecret1"})
+    assert resp.status_code == 503
+    assert resp.json()["code"] == "server_misconfigured_jwt"
+    assert client.get("/projects", headers={"Authorization": "Bearer test-api-key"}).status_code == 200
+    assert client.get("/health").json()["userSessions"] is False
+
+
+def test_secreto_jwt_inseguro_se_tolera_en_desarrollo(client, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("JWT_SECRET", "dev-insecure-change-me")
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    get_settings.cache_clear()
+    resp = client.post("/auth/register", json={"email": "b@example.com", "password": "supersecret1"})
+    assert resp.status_code in (200, 201)
+    assert client.get("/health").json()["userSessions"] is True

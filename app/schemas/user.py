@@ -23,6 +23,7 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+# "owner" es el valor anterior a los roles (2026-12); se trata como "member".
 Role = Literal["owner", "admin", "member"]
 
 

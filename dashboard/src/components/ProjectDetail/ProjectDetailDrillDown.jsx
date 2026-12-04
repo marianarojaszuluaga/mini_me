@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, phaseSummary, phaseTitle } from "../../i18n/domain.js";
 import Modal from "../Modal/Modal.jsx";
 import DestructiveActionModal from "../Modal/DestructiveActionModal.jsx";
 import { AlertIcon, CheckIcon } from "../icons.jsx";
 import { BasecampPublishSettings, SprintPublicationStatus } from "./BasecampPublishSettings.jsx";
+import MembersSection from "./MembersSection.jsx";
 import "../CommandCenter/command-center.css";
+
+// Solo lectura (rol viewer): oculta los controles que el backend rechazaría con 403.
+const ReadOnlyContext = createContext(false);
 
 // Tarea 2 Gap 1 (2026-08-21) — nombre legible por proveedor real, usado en
 // el selector de Auth Profile para distinguirlos de un vistazo.
@@ -52,7 +56,8 @@ const SECTIONS = [
   { id: "brain", label: "projectDetail.sections.brain" },
   { id: "repos", label: "projectDetail.sections.repos" },
   { id: "basecamp", label: "projectDetail.sections.basecamp" },
-  { id: "timeline", label: "projectDetail.sections.timeline" }
+  { id: "timeline", label: "projectDetail.sections.timeline" },
+  { id: "members", label: "projectDetail.sections.members" }
 ];
 
 // ---------------------------------------------------------------------------
@@ -120,6 +125,9 @@ function AgentInvokeTag({ api, project, agent }) {
     setBusy(false);
   };
 
+  const readOnly = useContext(ReadOnlyContext);
+  if (readOnly) return <span className="agent-tag">{agent}</span>;
+
   return (
     <span className="agent-tag agent-tag-invokable">
       <span>{agent}</span>
@@ -186,6 +194,7 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
   const reconciliation = brain.reconciliation || { lastRunAt: null, gaps: [] };
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const readOnly = useContext(ReadOnlyContext);
 
   const handleRun = async () => {
     setRunning(true);
@@ -204,14 +213,16 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
     <div className="pd-subsection">
       <div className="pd-subsection-header">
         <h3>{t("projectDetail.recon.title")}</h3>
-        <button className="btn-primary" onClick={handleRun} disabled={running}>
-          {running ? t("projectDetail.recon.running") : t("projectDetail.recon.run")}
-        </button>
+        {!readOnly && (
+          <button className="btn-primary" onClick={handleRun} disabled={running}>
+            {running ? t("projectDetail.recon.running") : t("projectDetail.recon.run")}
+          </button>
+        )}
       </div>
 
       {reconciliation.lastRunAt && (
         <div className="pd-meta">
-          Última corrida: {new Date(reconciliation.lastRunAt).toLocaleString()}
+          {t("projectDetail.recon.lastRun", { when: formatDateTime(reconciliation.lastRunAt) })}
         </div>
       )}
       {reconciliation.note && (
@@ -556,6 +567,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
   const [error, setError] = useState("");
   const [retryingId, setRetryingId] = useState(null);
   const [branchDrafts, setBranchDrafts] = useState({});
+  const readOnly = useContext(ReadOnlyContext);
 
   const handleAddBranchToRepo = async (repoId) => {
     const value = (branchDrafts[repoId] || "").trim();
@@ -621,10 +633,12 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
     <div className="pd-subsection">
       <div className="pd-subsection-header">
         <h3>{t("projectDetail.repos.title", { count: repositories.length })}</h3>
-        <button className="btn-primary" onClick={handleOpenForm}>
-          {REPO_ICON}
-          {t("projectDetail.repos.addRepo")}
-        </button>
+        {!readOnly && (
+          <button className="btn-primary" onClick={handleOpenForm}>
+            {REPO_ICON}
+            {t("projectDetail.repos.addRepo")}
+          </button>
+        )}
       </div>
 
       {error && <div className="flag">{AlertIcon} {error}</div>}
@@ -636,9 +650,11 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
               <strong>{t("projectDetail.repos.emptyTitle")}</strong>
               <span>{t("projectDetail.repos.emptyBody")}</span>
             </div>
-            <button className="btn-primary" onClick={handleOpenForm}>
-              {t("projectDetail.repos.integrate")}
-            </button>
+            {!readOnly && (
+              <button className="btn-primary" onClick={handleOpenForm}>
+                {t("projectDetail.repos.integrate")}
+              </button>
+            )}
           </div>
         </div>
       ) : repositories.length === 0 ? null : (
@@ -661,6 +677,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
                   </span>
                 ))}
               </div>
+              {!readOnly && (
               <div className="pd-branches-add-row">
                 <input
                   type="text"
@@ -678,8 +695,9 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
                   {t("projectDetail.repos.add")}
                 </button>
               </div>
+              )}
               <div className="pd-meta">
-                {t("projectDetail.repos.lastSync")}: {repo.lastSyncAt ? new Date(repo.lastSyncAt).toLocaleString() : t("projectDetail.repos.never")}
+                {t("projectDetail.repos.lastSync")}: {repo.lastSyncAt ? formatDateTime(repo.lastSyncAt) : t("projectDetail.repos.never")}
               </div>
               <div className="pd-meta pd-sync-status">
                 {/* BUG-009: estado real (syncStatus/lastError vienen del backend,
@@ -688,14 +706,14 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
                   <span className="pd-sync-status-row">
                     <span className="recon-status-pill recon-status-red">{AlertIcon} {t("projectDetail.repos.syncError")}</span>
                     {repo.lastError && <span className="pd-sync-error-detail">{repo.lastError}</span>}
-                    <button
+                    {!readOnly && <button
                       type="button"
                       className="btn-primary pd-retry-btn"
                       onClick={() => handleRetry(repo.id)}
                       disabled={retryingId === repo.id}
                     >
                       {retryingId === repo.id ? t("projectDetail.repos.retrying") : t("projectDetail.repos.retry")}
-                    </button>
+                    </button>}
                   </span>
                 ) : repo.syncStatus === "synced" ? (
                   <span className="recon-status-pill recon-status-green recon-status-pill-icon">
@@ -1029,6 +1047,7 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
 function BasecampSection({ api, project, onProjectUpdated }) {
   const { t } = useTranslation();
   const existing = project.basecamp;
+  const readOnly = useContext(ReadOnlyContext);
   const [showForm, setShowForm] = useState(false);
 
   const handleUnlink = async () => {
@@ -1053,14 +1072,16 @@ function BasecampSection({ api, project, onProjectUpdated }) {
     <div className="pd-subsection">
       <div className="pd-subsection-header">
         <h3>Basecamp</h3>
-        <button className="btn-primary" onClick={() => setShowForm(true)}>
-          {existing ? t("projectDetail.basecamp.edit") : t("projectDetail.basecamp.linkTitle")}
-        </button>
+        {!readOnly && (
+          <button className="btn-primary" onClick={() => setShowForm(true)}>
+            {existing ? t("projectDetail.basecamp.edit") : t("projectDetail.basecamp.linkTitle")}
+          </button>
+        )}
       </div>
 
       {existing ? (
         <div className="pd-meta">
-          Vinculado a{" "}
+          {t("projectDetail.basecamp.linkedTo")}{" "}
           <a
             href={`https://3.basecamp.com/${existing.account_id}/projects/${existing.project_id}`}
             target="_blank"
@@ -1068,10 +1089,10 @@ function BasecampSection({ api, project, onProjectUpdated }) {
           >
             https://3.basecamp.com/{existing.account_id}/projects/{existing.project_id}
           </a>{" "}
-          <button type="button" className="btn-link" onClick={handleUnlink}>{t("projectDetail.basecamp.unlink")}</button>
+          {!readOnly && <button type="button" className="btn-link" onClick={handleUnlink}>{t("projectDetail.basecamp.unlink")}</button>}
           <BasecampMirrorCard api={api} project={project} />
           <BasecampSprintCard api={api} project={project} />
-          <BasecampPublishSettings api={api} project={project} />
+          {!readOnly && <BasecampPublishSettings api={api} project={project} />}
           {(existing.selectedCardTableIds || []).map((sprintId) => (
             <SprintPublicationStatus
               key={sprintId}
@@ -1089,9 +1110,11 @@ function BasecampSection({ api, project, onProjectUpdated }) {
               <strong>{t("projectDetail.basecamp.notLinked")}</strong>
               <span>{t("projectDetail.basecamp.notLinkedBody")}</span>
             </div>
-            <button className="btn-primary" onClick={() => setShowForm(true)}>
-              {t("projectDetail.basecamp.integrate")}
-            </button>
+            {!readOnly && (
+              <button className="btn-primary" onClick={() => setShowForm(true)}>
+                {t("projectDetail.basecamp.integrate")}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1140,12 +1163,16 @@ export default function ProjectDetailDrillDown({ api, project, agents = [], phas
     return <div className="empty-state">{t("projectDetail.noSelection")}</div>;
   }
 
+  // Sin "access" (respuesta antigua o App API Key) se asume acceso completo; el backend decide igual.
+  const access = currentProject.access || { canEdit: true, canManage: true };
+
   return (
     <div className="pd-drilldown">
       <div className="pd-header">
         <h2>{currentProject.name}</h2>
         <span className={`status-badge status-${currentProject.status}`}>{t(`projects.status.${currentProject.status}`, { defaultValue: currentProject.status })}</span>
-        {currentProject.status !== "archived" && (
+        {access.role && <span className="pd-role-badge">{t(`projectDetail.members.roles.${access.role}`)}</span>}
+        {currentProject.status !== "archived" && access.canManage && (
           <button className="btn-danger pd-archive-btn" onClick={() => setShowArchiveModal(true)}>
             {t("projectDetail.archive.button")}
           </button>
@@ -1177,6 +1204,7 @@ export default function ProjectDetailDrillDown({ api, project, agents = [], phas
         ))}
       </div>
 
+      <ReadOnlyContext.Provider value={!access.canEdit}>
       <div className="pd-tab-content">
         {activeSection === "fases" && <FasesYAgentesSection api={api} project={currentProject} phases={phases} />}
         {activeSection === "brain" && (
@@ -1189,7 +1217,11 @@ export default function ProjectDetailDrillDown({ api, project, agents = [], phas
           <BasecampSection api={api} project={currentProject} onProjectUpdated={handleProjectUpdated} />
         )}
         {activeSection === "timeline" && <TimelineSection api={api} project={currentProject} />}
+        {activeSection === "members" && (
+          <MembersSection api={api} project={currentProject} canManage={access.canManage} onProjectUpdated={handleProjectUpdated} />
+        )}
       </div>
+      </ReadOnlyContext.Provider>
     </div>
   );
 }

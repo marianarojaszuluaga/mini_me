@@ -333,7 +333,10 @@ TOOL_RESOLVERS: dict[str, Any] = {
 }
 
 
-async def dispatch_tool(tool_name: str, tool_input: dict[str, Any]) -> dict[str, Any]:
+_NO_USER_CHECK = object()
+
+
+async def dispatch_tool(tool_name: str, tool_input: dict[str, Any], user: Any = _NO_USER_CHECK) -> dict[str, Any]:
     """Looks up and awaits the resolver for `tool_name` with `tool_input` as
     kwargs. Returns an error dict (never raises) on an unknown tool name, so
     the agentic loop can feed the error back to Claude as a tool_result
@@ -341,6 +344,15 @@ async def dispatch_tool(tool_name: str, tool_input: dict[str, Any]) -> dict[str,
     resolver = TOOL_RESOLVERS.get(tool_name)
     if resolver is None:
         return {"error": f"Unknown tool: {tool_name}"}
+    project_id = tool_input.get("project_id")
+    if user is not _NO_USER_CHECK and project_id:
+        # Jarvis solo ve los proyectos que el usuario puede ver: mismo 404 que la API,
+        # para no revelar que existe un proyecto ajeno.
+        from app.services.access import can
+
+        project = next((p for p in get_storage().read_projects() if p.get("id") == project_id), None)
+        if project is None or not can(project, user, "view"):
+            return {"found": False, "project_id": project_id, "reason": "project not found"}
     try:
         return await resolver(**tool_input)
     except (TypeError, ValueError) as error:

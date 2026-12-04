@@ -234,6 +234,10 @@ function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }
         {pending.map((item) => (
           <li key={item.id} className="rail-approval-item">
             <div className="rail-approval-summary">{item.summary}</div>
+            {/* canResolve viene del backend: viewer, miembro sin admin o App API Key no pueden decidir. */}
+            {item.canResolve === false ? (
+              <div className="rail-approval-result rail-approval-result-neutral">{t("chat.approvals.cannotResolve")}</div>
+            ) : (
             <div className="rail-approval-actions">
               <button
                 type="button"
@@ -252,6 +256,7 @@ function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }
                 {t("chat.approvals.reject")}
               </button>
             </div>
+            )}
           </li>
         ))}
       </ul>

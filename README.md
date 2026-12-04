@@ -164,11 +164,27 @@ Todo corre en Vercel — dos proyectos separados, mismo repo:
 | `FRONTEND_URL` | la URL pública del dashboard (ej. `https://mar-in-theinternet.vercel.app`) — primer origen permitido por CORS y destino de OAuth |
 | `ALLOWED_ORIGINS` | opcional: orígenes extra permitidos por CORS, separados por coma (ej. previews). Sin comodín: CORS usa solo `FRONTEND_URL` + esta lista; `http://localhost:5173` solo se permite con `ENVIRONMENT=development` |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ver Redis abajo |
+| `JWT_SECRET` | **obligatoria**: valor aleatorio de 32+ caracteres (ej. `python3 -c "import secrets;print(secrets.token_urlsafe(48))"`). Firma las sesiones de usuario. Si falta o es corta, en un despliegue el login queda desactivado (`server_misconfigured_jwt`) y `/health` muestra `userSessions: false`; la App API Key sigue funcionando |
+| `ADMIN_EMAILS` | opcional: emails con rol admin, separados por coma. El primer usuario que se registra ya es admin |
+| `APPROVALS_ALLOW_API_KEY` | opcional, por defecto `false`: con `true` la App API Key también puede resolver aprobaciones (solo para integraciones antiguas) |
 
 **Aprobaciones (desde 2026-12).** Jarvis ya no ejecuta `invoke_agent` ni `write_mar_memory`
 directamente: crea una aprobación pendiente (`GET /approvals`, `POST /approvals/{id}/approve|reject`)
 que el usuario resuelve desde el panel del chat. `publish_event` de Basecamp exige un
 `approval_id` aprobado de tipo `basecamp_publish`. Diseño en `specs/2026-11-25-auditoria-ux/`.
+
+**Roles (desde 2026-12).** Global: `admin` (ve todo, resuelve aprobaciones sin proyecto,
+escribe la memoria de Mar) o `member`. Por proyecto: dueño (quien lo crea; gestiona miembros y
+archiva), `pm` (ve y edita: repos, reconciliación, agentes, aprobaciones del proyecto) y
+`viewer` (solo lectura). Sin acceso de lectura la API responde 404; con lectura pero sin el
+nivel pedido, 403 con código traducible. Los proyectos antiguos sin dueño solo los ve un admin,
+que les asigna uno con `PUT /projects/{id}/owner`. La App API Key es acceso técnico: lee y
+escribe todo, pero no resuelve aprobaciones. Reglas en `app/services/access.py`.
+
+**CI.** `.github/workflows/ci.yml` corre en cada push y PR: pytest (incluye el guardián de
+códigos de error), `pip-audit`, build del dashboard (incluye `check:i18n`), `npm audit
+--audit-level=high` y un smoke de Playwright (`dashboard/scripts/smoke.mjs`) con roles y móvil.
+Dependabot (`.github/dependabot.yml`) abre PRs semanales de dependencias.
 
 **Requiere Redis para persistir datos entre invocaciones.** Sin esto, la app funciona
 dentro de un mismo request pero cada proyecto/decisión/alerta se pierde al siguiente cold start —
@@ -192,9 +208,6 @@ solo usa `STORAGE_DIR` (archivos) en vez de Redis y no necesita `api/index.py` n
 
 ## Pendiente conocido
 
-- `npm audit` marca una vulnerabilidad moderada de `esbuild` (solo afecta al dev server de Vite,
-  no al build de producción) — requiere subir a Vite 8 (breaking change) para resolverse. No
-  bloqueante para este MVP.
 - Fase 5 (Deploy) no tiene agentes asignados — ni siquiera en `ia-hybrid-teams/spec-kit`, que
   recomienda crear un "Deployment Operator Agent" a futuro. No se inventó uno aquí.
 

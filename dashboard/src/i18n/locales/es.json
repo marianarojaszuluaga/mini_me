@@ -296,7 +296,8 @@
       "historyLoading": "Cargando historial...",
       "historyEmpty": "Todavía no se ha resuelto ninguna aprobación.",
       "resolvedMeta": "{{when}} · por {{who}}",
-      "byApiKey": "App API Key (sin usuario)"
+      "byApiKey": "App API Key (sin usuario)",
+      "cannotResolve": "Esperando a alguien con permiso para decidir (dueño, PM o admin)."
     }
   },
   "analytics": {
@@ -466,7 +467,8 @@
       "brain": "Project Brain",
       "repos": "Repositorios asociados",
       "basecamp": "Basecamp",
-      "timeline": "Timeline de actividad"
+      "timeline": "Timeline de actividad",
+      "members": "Miembros"
     },
     "status": {
       "cumple": "Cumple",
@@ -501,7 +503,8 @@
         "con_test_sin_resultado": "Ya hay un test vinculado, pero ningún CI conectado reporta si pasó o falló. Conecta CI para cerrar este gap.",
         "no_reconciliable": "Esta HU no tiene criterios de aceptación legibles: revisa su formato.",
         "none": "Todavía no hay una acción definida para este estado."
-      }
+      },
+      "lastRun": "Última corrida: {{when}}"
     },
     "brain": {
       "noDecisions": "Sin decisiones registradas todavía.",
@@ -567,7 +570,8 @@
       "integrate": "Integrar Basecamp",
       "sprintLegacyError": "Sprint (todolist, legacy): {{error}}",
       "lastSync": "Última sincronización: {{when}}",
-      "noAuthProfile": "No hay ningún Auth Profile de Basecamp conectado todavía."
+      "noAuthProfile": "No hay ningún Auth Profile de Basecamp conectado todavía.",
+      "linkedTo": "Vinculado a"
     },
     "archive": {
       "button": "Archivar proyecto",
@@ -576,6 +580,32 @@
       "verifyLabel": "nombre del proyecto",
       "body": "Vas a archivar {{name}} y sacarlo de la vista de Proyectos. No se borran sus datos: queda archivado y se puede recuperar. Sus repositorios y Basecamp vinculados dejan de sincronizarse mientras esté archivado.",
       "band": "Archivar {{name}} lo saca de la vista de Proyectos. Puede recuperarse después; no borra datos."
+    },
+    "members": {
+      "title": "Miembros y roles",
+      "help": "Dueño: todo, incluido gestionar miembros. PM: ve y edita (repos, reconciliación, aprobaciones del proyecto). Viewer: solo lectura.",
+      "loading": "Cargando miembros...",
+      "noOwner": "Sin dueño (proyecto antiguo)",
+      "empty": "Todavía no hay más miembros.",
+      "roles": {
+        "owner": "Dueño",
+        "admin": "Admin",
+        "pm": "PM",
+        "viewer": "Viewer",
+        "technical": "Acceso técnico"
+      },
+      "roleFor": "Rol de {{email}}",
+      "makeOwner": "Hacer dueño",
+      "remove": "Quitar",
+      "email": "Email de la persona",
+      "emailPlaceholder": "persona@empresa.com",
+      "role": "Rol",
+      "add": "Agregar",
+      "transferTitle": "Transferir el proyecto",
+      "transferBody": "{{email}} pasará a ser dueño de \"{{name}}\". Tú quedarás como PM y ya no podrás gestionar miembros ni archivarlo.",
+      "transferVerify": "Escribe el email para confirmar",
+      "transferConfirm": "Transferir",
+      "transferBand": "Cambia quién controla el proyecto"
     }
   },
   "phases": {
@@ -611,8 +641,7 @@
     "transversales": "Transversales"
   },
   "app": {
-    "loading": "Cargando...",
-    "needsApiKey": "{{message}} — si iniciaste sesión con email y contraseña, todavía necesitas tu App API Key para el resto de la app (usa la opción avanzada)."
+    "loading": "Cargando..."
   },
   "errors": {
     "unexpected_error": "Algo salió mal: {{message}}",
@@ -682,6 +711,17 @@
     "publish_approval_not_approved": "Publicar requiere una aprobación ya aprobada.",
     "publish_disabled": "La publicación en Basecamp está desactivada para este proyecto.",
     "publish_on_start_disabled": "Este proyecto no publica al iniciar sprint.",
-    "publish_on_close_disabled": "Este proyecto no publica al cerrar sprint."
+    "publish_on_close_disabled": "Este proyecto no publica al cerrar sprint.",
+    "user_email_not_found": "No hay ninguna cuenta con el email {{email}}. Pídele que se registre primero.",
+    "member_is_owner": "Esa persona ya es la dueña del proyecto.",
+    "member_already_exists": "{{email}} ya es miembro del proyecto.",
+    "member_not_found": "Esa persona no es miembro del proyecto.",
+    "forbidden_project_edit": "Tu rol en este proyecto es de solo lectura. Pide al dueño que te dé rol PM.",
+    "forbidden_project_manage": "Solo el dueño del proyecto o un admin puede hacer esto.",
+    "forbidden_admin_only": "Solo un admin puede hacer esto.",
+    "approval_requires_user": "Las aprobaciones las resuelve una persona: inicia sesión con tu cuenta, no con la App API Key.",
+    "approval_requires_admin": "Esta aprobación no es de un proyecto: solo un admin puede resolverla.",
+    "approval_forbidden": "Tu rol en este proyecto no permite resolver esta aprobación.",
+    "server_misconfigured_jwt": "El inicio de sesión está desactivado: falta configurar JWT_SECRET en el servidor (mínimo 32 caracteres). Avisa a quien administra el despliegue."
   }
 }

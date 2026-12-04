@@ -18,11 +18,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.security import authenticate_api_key_or_user
 from app.services.brain import ingest, reconciliation
+from app.services.access import project_guard
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
 
-@router.get("/projects/{project_id}/timeline")
+@router.get("/projects/{project_id}/timeline", dependencies=[Depends(project_guard("view"))])
 async def get_timeline(project_id: str, days: int = Query(default=7, ge=1)) -> dict[str, Any]:
     events = ingest.list_recent_events(project_id, days)
     if events is None:
@@ -30,7 +31,7 @@ async def get_timeline(project_id: str, days: int = Query(default=7, ge=1)) -> d
     return {"projectId": project_id, "days": days, "events": events}
 
 
-@router.get("/projects/{project_id}/reconciliation")
+@router.get("/projects/{project_id}/reconciliation", dependencies=[Depends(project_guard("view"))])
 async def get_reconciliation(project_id: str) -> dict[str, Any]:
     result = reconciliation.get_latest(project_id)
     if result is None:
@@ -43,7 +44,7 @@ async def get_reconciliation(project_id: str) -> dict[str, Any]:
     return {"projectId": project_id, **result}
 
 
-@router.post("/projects/{project_id}/reconciliation/run")
+@router.post("/projects/{project_id}/reconciliation/run", dependencies=[Depends(project_guard("edit"))])
 async def run_reconciliation(project_id: str) -> dict[str, Any]:
     result = await reconciliation.run_reconciliation(project_id)
     if result is None:

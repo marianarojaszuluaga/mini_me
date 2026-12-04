@@ -96,6 +96,15 @@ class Settings(BaseSettings):
     # Ej.: "https://staging.example,https://preview.example". Nunca "*".
     ALLOWED_ORIGINS: str = ""
 
+    # Roles (E-1/E-3): emails separados por coma que son admin aunque su cuenta
+    # diga otra cosa. Sirve para promover cuentas que ya existían. La primera
+    # cuenta registrada es admin automáticamente.
+    ADMIN_EMAILS: str = ""
+    # Las aprobaciones son decisiones humanas: por defecto la App API Key (acceso
+    # técnico, sin persona detrás) no puede aprobar ni rechazar. Solo para
+    # migraciones o automatizaciones controladas.
+    APPROVALS_ALLOW_API_KEY: bool = False
+
     # Real OAuth Auth Profiles (SPEC_JARVIS.md §11, resolved 2026-08-14):
     # each provider needs an OAuth App registered by Mariana (GitHub OAuth
     # App, Bitbucket OAuth consumer, Google OAuth 2.0 client) with its
@@ -127,6 +136,26 @@ class Settings(BaseSettings):
     # OAuth callback redirect_uri sent to each provider. Defaults to local
     # dev; must be the real deployed backend URL in production.
     BACKEND_PUBLIC_URL: str = "http://localhost:3001"
+
+    @property
+    def admin_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.ADMIN_EMAILS.split(",") if e.strip()}
+
+    @property
+    def jwt_secret_is_insecure(self) -> bool:
+        """Secreto por defecto o corto (<32 bytes): con él cualquiera puede firmar sesiones."""
+        secret = self.JWT_SECRET
+        return secret == "dev-insecure-change-me" or secret.startswith("replace-with") or len(secret.encode()) < 32
+
+    @property
+    def jwt_secret_blocked(self) -> bool:
+        """Fuera de desarrollo (o en cualquier despliegue de Vercel, que define VERCEL_ENV
+        aunque NODE_ENV quede en su valor por defecto) un secreto inseguro bloquea
+        las sesiones de usuario. La App API Key sigue funcionando."""
+        import os
+
+        deployed = self.environment != "development" or bool(os.getenv("VERCEL_ENV"))
+        return deployed and self.jwt_secret_is_insecure
 
     @property
     def cors_origins(self) -> list[str]:

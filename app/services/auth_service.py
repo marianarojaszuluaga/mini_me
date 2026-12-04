@@ -16,6 +16,7 @@ project dependency-of-choice per requirements — see pyproject additions).
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from typing import Any
@@ -27,6 +28,7 @@ import jwt
 from jwt import PyJWTError
 
 from app.core.config import Settings, get_settings
+from app.core.errors import ApiError
 from app.core.storage import Storage, get_storage
 from app.schemas.user import User
 
@@ -38,6 +40,8 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 # bcrypt backend self-test trips over that same 72-byte limit on some
 # bcrypt versions (observed: ValueError during backend detection).
 _MAX_PASSWORD_BYTES = 72
+
+logger = logging.getLogger(__name__)
 
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRES_SECONDS = 60 * 60 * 24 * 7  # 7 days
@@ -80,11 +84,14 @@ def create_user(
     password: str | None = None,
     name: str | None = None,
     google_id: str | None = None,
-    role: str = "owner",
+    role: str | None = None,
 ) -> User:
     email = email.lower()
     if get_user_by_email(storage, email):
         raise AuthError(status.HTTP_409_CONFLICT, "Email already registered")
+    if role is None:
+        # E-1/E-3: la primera cuenta del sistema administra; las siguientes son miembros.
+        role = "admin" if not storage.read_users() else "member"
 
     user = User(
         id=str(uuid.uuid4()),
@@ -168,7 +175,16 @@ def login_or_create_google_user(storage: Storage, claims: dict[str, Any]) -> Use
     )
 
 
+def _require_safe_jwt_secret(settings: Settings) -> None:
+    """Con el secreto por defecto cualquiera podría firmar un token de admin.
+    En un despliegue se niegan las sesiones hasta que se configure JWT_SECRET."""
+    if settings.jwt_secret_blocked:
+        logger.error("JWT_SECRET inseguro (por defecto o <32 bytes): sesiones de usuario desactivadas")
+        raise ApiError(503, "server_misconfigured_jwt", "Server misconfigured: JWT_SECRET is missing or too short")
+
+
 def create_access_token(user: User, settings: Settings) -> str:
+    _require_safe_jwt_secret(settings)
     now = int(time.time())
     payload = {
         "sub": user.id,
@@ -181,6 +197,7 @@ def create_access_token(user: User, settings: Settings) -> str:
 
 
 def decode_access_token(token: str, settings: Settings) -> dict[str, Any]:
+    _require_safe_jwt_secret(settings)
     try:
         return jwt.decode(token, settings.JWT_SECRET, algorithms=[JWT_ALGORITHM])
     except PyJWTError as exc:
@@ -221,6 +238,8 @@ async def get_current_user_optional(
     with existing APP_API_KEYS-only server-to-server callers."""
     if credentials is None or not credentials.credentials:
         return None
+    if credentials.credentials in settings.allowed_api_keys:
+        return None  # App API Key: acceso técnico, sin usuario (no se decodifica como JWT)
     try:
         payload = decode_access_token(credentials.credentials, settings)
     except AuthError:
