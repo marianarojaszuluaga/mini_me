@@ -29,6 +29,8 @@
   gap: 14px;
 }
 
+/* HU-AUD-006 AC-006-1/2: la tarjeta es un botón real; reset explícito porque
+   <button> trae estilos del navegador que un <div> no tenía. */
 .pv-card {
   background: hsl(var(--surface));
   box-shadow: var(--shadow-border);
@@ -40,7 +42,18 @@
   gap: 10px;
   text-align: left;
   border: none;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  box-sizing: border-box;
   font-family: var(--font-sans);
+}
+
+.pv-card:focus-visible,
+.pv-card-new:focus-visible,
+.pv-back-link:focus-visible {
+  outline: 2px solid hsl(var(--accent));
+  outline-offset: 2px;
 }
 
 .pv-card:hover {
@@ -123,14 +136,25 @@
   flex-shrink: 0;
 }
 
-.pv-pill-blocked { background: hsl(var(--red-soft)); color: hsl(var(--red)); }
-.pv-pill-blocked .pv-pill-dot { background: hsl(var(--red)); }
+/* HU-AUD-001: cuatro estados del backend (project_health.py). Sin datos es gris,
+   nunca verde: un proyecto vacío no es un proyecto sano. */
+.pv-pill-incumple { background: hsl(var(--red-soft)); color: hsl(var(--red)); }
+.pv-pill-incumple .pv-pill-dot { background: hsl(var(--red)); }
 
-.pv-pill-attention { background: hsl(var(--amber-soft)); color: hsl(var(--amber)); }
-.pv-pill-attention .pv-pill-dot { background: hsl(var(--amber)); }
+.pv-pill-sin_evidencia { background: hsl(var(--amber-soft)); color: hsl(var(--amber)); }
+.pv-pill-sin_evidencia .pv-pill-dot { background: hsl(var(--amber)); }
 
-.pv-pill-on-track { background: hsl(var(--green-soft)); color: hsl(var(--green)); }
-.pv-pill-on-track .pv-pill-dot { background: hsl(var(--green)); }
+.pv-pill-trazado { background: hsl(var(--green-soft)); color: hsl(var(--green)); }
+.pv-pill-trazado .pv-pill-dot { background: hsl(var(--green)); }
+
+.pv-pill-sin_datos { background: hsl(var(--bg-2)); color: hsl(var(--text-3)); }
+.pv-pill-sin_datos .pv-pill-dot { background: hsl(var(--text-3)); }
+
+.pv-card-reason {
+  font-size: 12px;
+  color: hsl(var(--text-2));
+  line-height: 1.4;
+}
 
 .pv-pill-dot {
   width: 5px;

@@ -234,6 +234,18 @@ class BasecampLink(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+ProjectRole = Literal["pm", "viewer"]
+
+
+class ProjectMember(BaseModel):
+    """Roles por proyecto (E-3). El dueño (owner_user_id) no se lista aquí:
+    tiene todos los permisos. pm = ve y edita; viewer = solo lectura."""
+
+    userId: str
+    email: str
+    role: ProjectRole = "viewer"
+
+
 class Project(BaseModel):
     id: str
     name: str
@@ -247,6 +259,7 @@ class Project(BaseModel):
     # (single-owner). Shared/team ownership (multiple users per project) is
     # out of scope for this pass — see PLAN-i18n-multiusuario.md.
     owner_user_id: str | None = None
+    members: list[ProjectMember] = Field(default_factory=list)
     description: str | None = None
     currentPhase: int = 1
     currentStep: str = "iniciando"

@@ -64,3 +64,9 @@
   border-color: hsl(var(--text));
   box-shadow: 0 0 0 2px hsl(var(--bg)), 0 0 0 3px hsl(var(--text));
 }
+
+/* HU-AUD-008 · fila de almacenamiento. Color + texto, nunca solo color. */
+.settings-storage { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; }
+.settings-storage-dot { width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--text-muted, 0 0% 50%)); flex: none; }
+.settings-storage-green .settings-storage-dot { background: hsl(140 60% 40%); }
+.settings-storage-amber .settings-storage-dot { background: hsl(38 92% 50%); }

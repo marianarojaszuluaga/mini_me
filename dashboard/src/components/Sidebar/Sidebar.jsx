@@ -83,7 +83,7 @@ const ICONS = {
 // real signal for now (ok/down), with "novedades" reserved for when a real
 // incident-status source exists; never fabricated as a 3rd state.
 function useLiveStatus(api) {
-  const [status, setStatus] = useState({ state: "ok", label: "Operativo" });
+  const [status, setStatus] = useState({ state: "ok", code: "ok" });
 
   React.useEffect(() => {
     let cancelled = false;
@@ -99,12 +99,12 @@ function useLiveStatus(api) {
         if (!cancelled) {
           setStatus(
             res.ok
-              ? { state: "ok", label: "Operativo" }
-              : { state: "down", label: `Caído — /health respondió ${res.status}` }
+              ? { state: "ok", code: "ok" }
+              : { state: "down", code: "http", httpStatus: res.status }
           );
         }
       } catch (err) {
-        if (!cancelled) setStatus({ state: "down", label: "Caído — backend no responde" });
+        if (!cancelled) setStatus({ state: "down", code: "unreachable" });
       }
     };
     check();
@@ -118,11 +118,8 @@ function useLiveStatus(api) {
   return status;
 }
 
-// Cuenta del usuario logueado (2026-09-10). getMe() solo responde si el
-// token actual es un JWT de /auth/login|/auth/google — con un App API Key
-// "avanzado" (sin cuenta de usuario real detrás) esto falla en silencio y
-// la sección de cuenta simplemente no se muestra, en vez de romper el resto
-// del sidebar.
+// Cuenta del usuario logueado. Si /auth/me falla (sesión vencida), la sección de
+// cuenta no se muestra en vez de romper el resto del sidebar.
 function useCurrentUser(api) {
   const [user, setUser] = useState(null);
 
@@ -144,14 +141,14 @@ function useCurrentUser(api) {
   return user;
 }
 
-export default function Sidebar({ activeView, onNavigate, onOpenIntegrations, onLogout, api, projectCount }) {
+export default function Sidebar({ activeView, onNavigate, onOpenIntegrations, onLogout, api, projectCount, mobileOpen = false }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const status = useLiveStatus(api);
   const user = useCurrentUser(api);
   const { t } = useTranslation();
 
   return (
-    <aside className="sidebar">
+    <aside id="app-sidebar" className={`sidebar${mobileOpen ? " is-open" : ""}`}>
       <div className="sidebar-brand">
         <div className="sidebar-brand-mark">{BrandIcon}</div>
         <div>
@@ -180,7 +177,7 @@ export default function Sidebar({ activeView, onNavigate, onOpenIntegrations, on
           onClick={() => onNavigate("lifecycle")}
         >
           {ICONS.lifecycle}
-          Ciclo de vida
+          {t("sidebar.lifecycle")}
         </button>
       </nav>
 
@@ -223,7 +220,7 @@ export default function Sidebar({ activeView, onNavigate, onOpenIntegrations, on
         <LanguageSwitch />
         <div className="sidebar-status-row">
           <span className={`sidebar-status-dot sidebar-status-dot-${status.state}`} />
-          <span className="sidebar-status-text">{status.label}</span>
+          <span className="sidebar-status-text">{t(`sidebar.status.${status.code}`, { status: status.httpStatus })}</span>
         </div>
         <button className="sidebar-settings-row" onClick={() => setSettingsOpen(true)}>
           {ICONS.settings}
@@ -231,7 +228,13 @@ export default function Sidebar({ activeView, onNavigate, onOpenIntegrations, on
         </button>
       </div>
 
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        baseUrl={api?.baseUrl}
+        api={api}
+        isAdmin={user?.role === "admin"}
+      />
     </aside>
   );
 }

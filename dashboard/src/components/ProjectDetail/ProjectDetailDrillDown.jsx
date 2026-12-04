@@ -1,9 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatDateTime, phaseSummary, phaseTitle } from "../../i18n/domain.js";
 import Modal from "../Modal/Modal.jsx";
 import DestructiveActionModal from "../Modal/DestructiveActionModal.jsx";
 import { AlertIcon, CheckIcon } from "../icons.jsx";
 import { BasecampPublishSettings, SprintPublicationStatus } from "./BasecampPublishSettings.jsx";
+import MembersSection from "./MembersSection.jsx";
 import "../CommandCenter/command-center.css";
+
+// Solo lectura (rol viewer): oculta los controles que el backend rechazaría con 403.
+const ReadOnlyContext = createContext(false);
 
 // Tarea 2 Gap 1 (2026-08-21) — nombre legible por proveedor real, usado en
 // el selector de Auth Profile para distinguirlos de un vistazo.
@@ -46,11 +52,12 @@ const REPO_ICON = (
  */
 
 const SECTIONS = [
-  { id: "fases", label: "Ciclo de vida del proyecto" },
-  { id: "brain", label: "Project Brain" },
-  { id: "repos", label: "Repositorios asociados" },
-  { id: "basecamp", label: "Basecamp" },
-  { id: "timeline", label: "Timeline de actividad" }
+  { id: "fases", label: "projectDetail.sections.fases" },
+  { id: "brain", label: "projectDetail.sections.brain" },
+  { id: "repos", label: "projectDetail.sections.repos" },
+  { id: "basecamp", label: "projectDetail.sections.basecamp" },
+  { id: "timeline", label: "projectDetail.sections.timeline" },
+  { id: "members", label: "projectDetail.sections.members" }
 ];
 
 // ---------------------------------------------------------------------------
@@ -76,19 +83,20 @@ const SECTIONS = [
 //   open (legacy)            -> red     (pre-HU-004 gap == unresolved == treated as gap)
 //   closed (legacy)          -> green
 const STATUS_STYLE = {
-  cumple: { label: "Cumple", cls: "recon-status-green" },
-  no_cumple: { label: "No cumple", cls: "recon-status-red" },
-  gap: { label: "Gap", cls: "recon-status-red" },
-  sin_test: { label: "Sin test", cls: "recon-status-amber" },
-  con_test_sin_resultado: { label: "Con test, sin resultado", cls: "recon-status-amber" },
-  no_reconciliable: { label: "No reconciliable", cls: "recon-status-gray" },
-  open: { label: "Abierto (legacy)", cls: "recon-status-red" },
-  closed: { label: "Cerrado (legacy)", cls: "recon-status-green" }
+  cumple: { label: "projectDetail.status.cumple", cls: "recon-status-green" },
+  no_cumple: { label: "projectDetail.status.noCumple", cls: "recon-status-red" },
+  gap: { label: "projectDetail.status.gap", cls: "recon-status-red" },
+  sin_test: { label: "projectDetail.status.sinTest", cls: "recon-status-amber" },
+  con_test_sin_resultado: { label: "projectDetail.status.conTest", cls: "recon-status-amber" },
+  no_reconciliable: { label: "projectDetail.status.noReconciliable", cls: "recon-status-gray" },
+  open: { label: "projectDetail.status.open", cls: "recon-status-red" },
+  closed: { label: "projectDetail.status.closed", cls: "recon-status-green" }
 };
 
 function StatusPill({ status }) {
-  const style = STATUS_STYLE[status] || { label: status || "—", cls: "recon-status-gray" };
-  return <span className={`recon-status-pill ${style.cls}`}>{style.label}</span>;
+  const { t } = useTranslation();
+  const style = STATUS_STYLE[status] || { label: null, cls: "recon-status-gray" };
+  return <span className={`recon-status-pill ${style.cls}`}>{style.label ? t(style.label) : status || "—"}</span>;
 }
 
 // ---------------------------------------------------------------------------
@@ -99,6 +107,7 @@ function StatusPill({ status }) {
 // directo desde su tag, sin que la usuaria tenga que abrir el chat ni
 // recordar el id corto de memoria.
 function AgentInvokeTag({ api, project, agent }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { ok: bool, message: string } | null
 
@@ -116,10 +125,13 @@ function AgentInvokeTag({ api, project, agent }) {
     setBusy(false);
   };
 
+  const readOnly = useContext(ReadOnlyContext);
+  if (readOnly) return <span className="agent-tag">{agent}</span>;
+
   return (
     <span className="agent-tag agent-tag-invokable">
       <span>{agent}</span>
-      <button type="button" className="agent-tag-invoke" onClick={handleInvoke} disabled={busy} title={`Invocar a ${agent} para este proyecto`}>
+      <button type="button" className="agent-tag-invoke" onClick={handleInvoke} disabled={busy} title={t("projectDetail.agents.invokeTitle", { agent })}>
         {busy ? "..." : "▶"}
       </button>
       {result && (
@@ -132,8 +144,9 @@ function AgentInvokeTag({ api, project, agent }) {
 }
 
 function FasesYAgentesSection({ api, project, phases }) {
+  const { t } = useTranslation();
   if (!phases || phases.length === 0) {
-    return <div className="empty-state">Cargando fases...</div>;
+    return <div className="empty-state">{t("projectDetail.loadingPhases")}</div>;
   }
 
   // Tarea 1: Front (Fase 3) y Back (Fase 2) no son un paso secuencial más —
@@ -147,12 +160,12 @@ function FasesYAgentesSection({ api, project, phases }) {
     <div key={phase.id} className={`phase-nav-item ${phase.id === project.currentPhase ? "active" : ""}`}>
       <div className="phase-nav-number">{phase.id}</div>
       <div className="phase-nav-content">
-        <div className="phase-nav-title">{phase.title}</div>
-        <div className="phase-nav-desc">{Array.isArray(phase.outputs) ? phase.outputs[0] : ""}</div>
+        <div className="phase-nav-title">{phaseTitle(t, phase)}</div>
+        <div className="phase-nav-desc">{phaseSummary(t, phase)}</div>
       </div>
       <div className="phase-nav-agents">
         {phase.agents.length === 0 ? (
-          <span className="agent-tag">sin agentes (tooling)</span>
+          <span className="agent-tag">{t("projectDetail.agents.noneTooling")}</span>
         ) : (
           phase.agents.map((agent) => <AgentInvokeTag key={agent} api={api} project={project} agent={agent} />)
         )}
@@ -176,10 +189,12 @@ function FasesYAgentesSection({ api, project, phases }) {
 // ---------------------------------------------------------------------------
 
 function ReconciliationSubsection({ api, project, onProjectUpdated }) {
+  const { t } = useTranslation();
   const brain = project.memory?.projectBrain || {};
   const reconciliation = brain.reconciliation || { lastRunAt: null, gaps: [] };
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const readOnly = useContext(ReadOnlyContext);
 
   const handleRun = async () => {
     setRunning(true);
@@ -197,23 +212,32 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
   return (
     <div className="pd-subsection">
       <div className="pd-subsection-header">
-        <h3>Reconciliación</h3>
-        <button className="btn-primary" onClick={handleRun} disabled={running}>
-          {running ? "Reconciliando..." : "Reconciliar ahora"}
-        </button>
+        <h3>{t("projectDetail.recon.title")}</h3>
+        {!readOnly && (
+          <button className="btn-primary" onClick={handleRun} disabled={running}>
+            {running ? t("projectDetail.recon.running") : t("projectDetail.recon.run")}
+          </button>
+        )}
       </div>
 
       {reconciliation.lastRunAt && (
         <div className="pd-meta">
-          Última corrida: {new Date(reconciliation.lastRunAt).toLocaleString()}
+          {t("projectDetail.recon.lastRun", { when: formatDateTime(reconciliation.lastRunAt) })}
         </div>
       )}
-      {reconciliation.note && <div className="flag">{AlertIcon} {reconciliation.note}</div>}
+      {reconciliation.note && (
+        <div className="flag">
+          {AlertIcon}{" "}
+          {reconciliation.noteCode
+            ? t(`projectDetail.recon.notes.${reconciliation.noteCode}`, { defaultValue: reconciliation.note })
+            : reconciliation.note}
+        </div>
+      )}
       {error && <div className="flag">{AlertIcon} {error}</div>}
 
       {!reconciliation.gaps || reconciliation.gaps.length === 0 ? (
         <div className="empty-state">
-          Sin resultados de reconciliación todavía. Corre "Reconciliar ahora".
+          {t("projectDetail.recon.empty")}
         </div>
       ) : (
         <div className="evaluations-list">
@@ -224,10 +248,24 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
                 <StatusPill status={gap.status} />
               </div>
               {gap.acceptanceCriterion && <div className="recon-ac-text">{gap.acceptanceCriterion}</div>}
-              {gap.reason && <div className="recon-ac-text recon-ac-reason">{gap.reason}</div>}
-              {gap.testRef && <div className="pd-meta">Test: {gap.testRef}</div>}
+              {gap.reason && (
+                <div className="recon-ac-text recon-ac-reason">
+                  {gap.reasonCode ? t(`projectDetail.recon.reasons.${gap.reasonCode}`, { defaultValue: gap.reason }) : gap.reason}
+                </div>
+              )}
+              {gap.testRef && <div className="pd-meta">{t("projectDetail.recon.testRef", { ref: gap.testRef })}</div>}
               {/* BUG-019 fix (2026-08-21): la acción real que resuelve este estado, no solo el estado. */}
-              {gap.helpText && <div className="recon-help-text">{AlertIcon} {gap.helpText}</div>}
+              {gap.helpText && (
+                <div className="recon-help-text">
+                  {AlertIcon}{" "}
+                  {gap.status === "no_reconciliable" && gap.reason && !gap.reasonCode
+                    ? gap.helpText
+                    : t(`projectDetail.recon.help.${gap.status}`, {
+                        acId: gap.acId || "…",
+                        defaultValue: t("projectDetail.recon.help.none"),
+                      })}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -237,14 +275,15 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
 }
 
 function ProjectBrainSection({ api, project, onProjectUpdated }) {
+  const { t } = useTranslation();
   const brain = project.memory?.projectBrain || { decisionLog: [], alerts: [], meetingLog: [] };
 
   return (
     <div>
       <div className="pd-subsection">
-        <h3>Decision Log ({brain.decisionLog.length})</h3>
+        <h3>{t("projectDetail.brain.decisionLog", { count: brain.decisionLog.length })}</h3>
         {brain.decisionLog.length === 0 ? (
-          <div className="empty-state">Sin decisiones registradas todavía.</div>
+          <div className="empty-state">{t("projectDetail.brain.noDecisions")}</div>
         ) : (
           <div className="evaluations-list">
             {brain.decisionLog.map((d, idx) => (
@@ -260,9 +299,9 @@ function ProjectBrainSection({ api, project, onProjectUpdated }) {
       </div>
 
       <div className="pd-subsection">
-        <h3>Alerts ({brain.alerts.length})</h3>
+        <h3>{t("projectDetail.brain.alerts", { count: brain.alerts.length })}</h3>
         {brain.alerts.length === 0 ? (
-          <div className="empty-state">Sin alertas abiertas.</div>
+          <div className="empty-state">{t("projectDetail.brain.noAlerts")}</div>
         ) : (
           <div className="evaluations-list">
             {brain.alerts.map((a, idx) => (
@@ -290,6 +329,7 @@ function ProjectBrainSection({ api, project, onProjectUpdated }) {
 // ---------------------------------------------------------------------------
 
 function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) {
+  const { t } = useTranslation();
   const [authProfileId, setAuthProfileId] = useState(authProfiles[0]?.id || "");
   const [provider, setProvider] = useState(authProfiles[0]?.provider || "github");
   const [owner, setOwner] = useState("");
@@ -357,7 +397,7 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!environment) {
-      setError("Selecciona un environment (prod o develop).");
+      setError(t("projectDetail.repos.selectEnv"));
       return;
     }
     setBusy(true);
@@ -382,10 +422,10 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
   };
 
   return (
-    <Modal open onClose={onCancel} title="Conectar repositorio" icon={REPO_ICON}>
+    <Modal open onClose={onCancel} title={t("projectDetail.repos.connectTitle")} icon={REPO_ICON}>
       <form onSubmit={handleSubmit} className="pd-connect-repo-form">
         <div>
-          <label className="field-label">Auth Profile</label>
+          <label className="field-label">{t("projectDetail.repos.authProfile")}</label>
           <select className="field-select" value={authProfileId} onChange={(e) => handleAuthProfileChange(e.target.value)} required>
             {authProfiles.map((p) => (
               <option key={p.id} value={p.id}>
@@ -399,8 +439,8 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
           </select>
         </div>
         <div>
-          <label className="field-label">Repositorio</label>
-          {realRepos === null && <div className="loading">Cargando repos reales de la cuenta...</div>}
+          <label className="field-label">{t("projectDetail.repos.repository")}</label>
+          {realRepos === null && <div className="loading">{t("projectDetail.repos.loadingRepos")}</div>}
           {!manualMode && realRepos && realRepos.length > 0 && (
             <>
               <select
@@ -410,12 +450,12 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
                 required
               >
                 <option value="" disabled>
-                  Selecciona un repositorio
+                  {t("projectDetail.repos.selectRepo")}
                 </option>
                 {realRepos.map((r) => (
                   <option key={`${r.owner}/${r.repo}`} value={`${r.owner}/${r.repo}`}>
                     {r.owner}/{r.repo}
-                    {r.private ? " (privado)" : ""}
+                    {r.private ? ` ${t("projectDetail.repos.private")}` : ""}
                     {r.language ? ` — ${r.language}` : ""}
                   </option>
                 ))}
@@ -426,7 +466,7 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
                 style={{ marginTop: 6 }}
                 onClick={() => setManualMode(true)}
               >
-                Escribir owner/repo manualmente en su lugar
+                {t("projectDetail.repos.manualInstead")}
               </button>
             </>
           )}
@@ -456,17 +496,17 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
               />
               {realRepos && realRepos.length > 0 && (
                 <button type="button" className="btn-link" style={{ marginTop: 6 }} onClick={() => setManualMode(false)}>
-                  Volver a elegir de la lista real
+                  {t("projectDetail.repos.backToList")}
                 </button>
               )}
             </>
           )}
         </div>
         <div>
-          <label className="field-label">Ambiente</label>
+          <label className="field-label">{t("projectDetail.repos.environment")}</label>
           <select className="field-select" value={environment} onChange={(e) => setEnvironment(e.target.value)} required>
             <option value="" disabled>
-              Environment (obligatorio)
+              {t("projectDetail.repos.environmentRequired")}
             </option>
             <option value="prod">prod</option>
             <option value="develop">develop</option>
@@ -474,12 +514,12 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
         </div>
 
         <div className="pd-branches-field">
-          <label className="field-label">Ramas a monitorear</label>
+          <label className="field-label">{t("projectDetail.repos.branches")}</label>
           <div className="pd-branches-list">
             {branches.map((b) => (
               <span key={b} className="branch-chip">
                 {b}
-                <button type="button" onClick={() => handleRemoveBranch(b)} aria-label={`Quitar ${b}`}>
+                <button type="button" onClick={() => handleRemoveBranch(b)} aria-label={t("projectDetail.repos.removeBranch", { branch: b })}>
                   ×
                 </button>
               </span>
@@ -489,7 +529,7 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
             <input
               className="field-input"
               type="text"
-              placeholder="rama a monitorear (ej. develop)"
+              placeholder={t("projectDetail.repos.branchPlaceholder")}
               value={branchDraft}
               onChange={(e) => setBranchDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -508,10 +548,10 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
         {error && <div className="flag">{AlertIcon} {error}</div>}
         <div className="modal-actions">
           <button type="button" className="btn-cancel" onClick={onCancel} disabled={busy}>
-            Cancelar
+            {t("common.cancel")}
           </button>
           <button type="submit" className="btn-success" disabled={busy}>
-            {busy ? "Conectando..." : "Conectar"}
+            {busy ? t("projectDetail.repos.connecting") : t("projectDetail.repos.connect")}
           </button>
         </div>
       </form>
@@ -520,12 +560,14 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
 }
 
 function RepositoriosSection({ api, project, onProjectUpdated }) {
+  const { t } = useTranslation();
   const [repositories, setRepositories] = useState(project.repositories || []);
   const [authProfiles, setAuthProfiles] = useState(null); // null = not loaded yet
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
   const [retryingId, setRetryingId] = useState(null);
   const [branchDrafts, setBranchDrafts] = useState({});
+  const readOnly = useContext(ReadOnlyContext);
 
   const handleAddBranchToRepo = async (repoId) => {
     const value = (branchDrafts[repoId] || "").trim();
@@ -590,11 +632,13 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
   return (
     <div className="pd-subsection">
       <div className="pd-subsection-header">
-        <h3>Repositorios ({repositories.length})</h3>
-        <button className="btn-primary" onClick={handleOpenForm}>
-          {REPO_ICON}
-          Agregar repositorio
-        </button>
+        <h3>{t("projectDetail.repos.title", { count: repositories.length })}</h3>
+        {!readOnly && (
+          <button className="btn-primary" onClick={handleOpenForm}>
+            {REPO_ICON}
+            {t("projectDetail.repos.addRepo")}
+          </button>
+        )}
       </div>
 
       {error && <div className="flag">{AlertIcon} {error}</div>}
@@ -603,12 +647,14 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
         <div className="pv-empty-cta-list">
           <div className="pv-eic-item">
             <div className="pv-eic-text">
-              <strong>Sin repositorio conectado</strong>
-              <span>La reconciliación no puede verificar código sin al menos un repo.</span>
+              <strong>{t("projectDetail.repos.emptyTitle")}</strong>
+              <span>{t("projectDetail.repos.emptyBody")}</span>
             </div>
-            <button className="btn-primary" onClick={handleOpenForm}>
-              Integrar repo
-            </button>
+            {!readOnly && (
+              <button className="btn-primary" onClick={handleOpenForm}>
+                {t("projectDetail.repos.integrate")}
+              </button>
+            )}
           </div>
         </div>
       ) : repositories.length === 0 ? null : (
@@ -621,7 +667,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
                   {repo.owner}/{repo.repo}
                 </strong>
                 <span className={`agent-tag ${repo.environment === "prod" ? "recon-status-red" : "recon-status-amber"}`}>
-                  {repo.environment || "sin environment"}
+                  {repo.environment || t("projectDetail.repos.noEnvironment")}
                 </span>
               </div>
               <div className="pd-branches-list">
@@ -631,10 +677,11 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
                   </span>
                 ))}
               </div>
+              {!readOnly && (
               <div className="pd-branches-add-row">
                 <input
                   type="text"
-                  placeholder="+ rama a monitorear"
+                  placeholder={t("projectDetail.repos.addBranchPlaceholder")}
                   value={branchDrafts[repo.id] || ""}
                   onChange={(e) => setBranchDrafts((prev) => ({ ...prev, [repo.id]: e.target.value }))}
                   onKeyDown={(e) => {
@@ -645,34 +692,35 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
                   }}
                 />
                 <button type="button" className="btn-cancel" onClick={() => handleAddBranchToRepo(repo.id)}>
-                  Agregar
+                  {t("projectDetail.repos.add")}
                 </button>
               </div>
+              )}
               <div className="pd-meta">
-                Última sincronización: {repo.lastSyncAt ? new Date(repo.lastSyncAt).toLocaleString() : "nunca"}
+                {t("projectDetail.repos.lastSync")}: {repo.lastSyncAt ? formatDateTime(repo.lastSyncAt) : t("projectDetail.repos.never")}
               </div>
               <div className="pd-meta pd-sync-status">
                 {/* BUG-009: estado real (syncStatus/lastError vienen del backend,
                     nunca fabricados en el front) */}
                 {repo.syncStatus === "error" ? (
                   <span className="pd-sync-status-row">
-                    <span className="recon-status-pill recon-status-red">{AlertIcon} Error de sincronización</span>
+                    <span className="recon-status-pill recon-status-red">{AlertIcon} {t("projectDetail.repos.syncError")}</span>
                     {repo.lastError && <span className="pd-sync-error-detail">{repo.lastError}</span>}
-                    <button
+                    {!readOnly && <button
                       type="button"
                       className="btn-primary pd-retry-btn"
                       onClick={() => handleRetry(repo.id)}
                       disabled={retryingId === repo.id}
                     >
-                      {retryingId === repo.id ? "Reintentando…" : "Reintentar"}
-                    </button>
+                      {retryingId === repo.id ? t("projectDetail.repos.retrying") : t("projectDetail.repos.retry")}
+                    </button>}
                   </span>
                 ) : repo.syncStatus === "synced" ? (
                   <span className="recon-status-pill recon-status-green recon-status-pill-icon">
                     {CheckIcon} Sincronizado
                   </span>
                 ) : (
-                  <span className="recon-status-pill recon-status-amber">Sin sincronizar todavía</span>
+                  <span className="recon-status-pill recon-status-amber">{t("projectDetail.repos.notSyncedYet")}</span>
                 )}
               </div>
             </div>
@@ -682,11 +730,10 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
 
       {showForm && authProfiles !== null && authProfiles.length === 0 && (
         <div className="flag">
-          {AlertIcon} No hay ningún Auth Profile creado todavía. Crea uno primero (sección de Auth Profiles)
-          antes de poder conectar un repositorio.
+          {AlertIcon} {t("projectDetail.repos.noAuthProfile")}
           <div className="modal-buttons">
             <button type="button" className="btn-cancel" onClick={() => setShowForm(false)}>
-              Cerrar
+              {t("common.close")}
             </button>
           </div>
         </div>
@@ -702,7 +749,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
         />
       )}
 
-      {showForm && authProfiles === null && <div className="loading">Cargando Auth Profiles...</div>}
+      {showForm && authProfiles === null && <div className="loading">{t("projectDetail.loadingAuthProfiles")}</div>}
     </div>
   );
 }
@@ -712,6 +759,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
 // ---------------------------------------------------------------------------
 
 function TimelineSection({ api, project }) {
+  const { t } = useTranslation();
   const [timeline, setTimeline] = useState(null);
   const [error, setError] = useState("");
 
@@ -731,11 +779,11 @@ function TimelineSection({ api, project }) {
   }, [api, project.id]);
 
   if (error) return <div className="flag">{AlertIcon} {error}</div>;
-  if (timeline === null) return <div className="loading">Cargando timeline...</div>;
+  if (timeline === null) return <div className="loading">{t("projectDetail.timeline.loading")}</div>;
 
   const activities = timeline.activities || [];
   if (activities.length === 0) {
-    return <div className="empty-state">Sin actividad registrada todavía.</div>;
+    return <div className="empty-state">{t("projectDetail.timeline.empty")}</div>;
   }
 
   // Cronológico: más reciente primero.
@@ -768,6 +816,7 @@ function TimelineSection({ api, project }) {
 // ---------------------------------------------------------------------------
 
 function BasecampSprintCard({ api, project }) {
+  const { t } = useTranslation();
   const [sprint, setSprint] = useState(null);
   const [sprintError, setSprintError] = useState("");
 
@@ -779,7 +828,7 @@ function BasecampSprintCard({ api, project }) {
   }, [api, project.id]);
 
   if (sprintError) {
-    return <div className="pd-meta">Sprint (todolist, legacy): {sprintError}</div>;
+    return <div className="pd-meta">{t("projectDetail.basecamp.sprintLegacyError", { error: sprintError })}</div>;
   }
   if (!sprint) return null;
 
@@ -804,6 +853,7 @@ function BasecampSprintCard({ api, project }) {
 // las Card Tables (columnas + cards), nunca del todolist — se muestra
 // aparte del sprint legacy de arriba, que queda solo como referencia.
 function BasecampMirrorCard({ api, project }) {
+  const { t } = useTranslation();
   const [mirror, setMirror] = useState(null);
   const [mirrorError, setMirrorError] = useState("");
 
@@ -823,17 +873,17 @@ function BasecampMirrorCard({ api, project }) {
       </div>
     );
   }
-  if (!mirror) return <div className="loading">Cargando espejo real de Basecamp...</div>;
+  if (!mirror) return <div className="loading">{t("projectDetail.basecamp.loadingMirror")}</div>;
 
   return (
     <div className="basecamp-mirror-card" style={{ marginTop: 12 }}>
       <div className="basecamp-mirror-header">
         <strong>{mirror.name || project.name}</strong>
-        {mirror.lastSyncAt && <span className="pd-meta">Última sync: {new Date(mirror.lastSyncAt).toLocaleString("es")}</span>}
+        {mirror.lastSyncAt && <span className="pd-meta">{t("projectDetail.basecamp.lastSync", { when: formatDateTime(mirror.lastSyncAt) })}</span>}
       </div>
       {mirror.description && <p className="pd-meta">{mirror.description}</p>}
       {mirror.cardTables.length === 0 ? (
-        <div className="empty-state">Sin Card Tables en el espejo todavía.</div>
+        <div className="empty-state">{t("projectDetail.basecamp.noCardTables")}</div>
       ) : (
         mirror.cardTables.map((table, i) => (
           <div key={i} className="basecamp-card-table">
@@ -856,6 +906,7 @@ function BasecampMirrorCard({ api, project }) {
 }
 
 function BasecampLinkForm({ api, project, onLinked, onCancel }) {
+  const { t } = useTranslation();
   const [authProfiles, setAuthProfiles] = useState(null);
   const [authProfileId, setAuthProfileId] = useState("");
   const [bcProjects, setBcProjects] = useState(null);
@@ -925,10 +976,10 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
   return (
     <form onSubmit={handleSave} className="pd-connect-repo-form">
       <div>
-        <label className="field-label">Auth Profile de Basecamp</label>
-        {authProfiles === null && <div className="loading">Cargando Auth Profiles...</div>}
+        <label className="field-label">{t("projectDetail.basecamp.authProfile")}</label>
+        {authProfiles === null && <div className="loading">{t("projectDetail.loadingAuthProfiles")}</div>}
         {authProfiles && authProfiles.length === 0 && (
-          <div className="flag">{AlertIcon} No hay ningún Auth Profile de Basecamp conectado todavía.</div>
+          <div className="flag">{AlertIcon} {t("projectDetail.basecamp.noAuthProfile")}</div>
         )}
         {authProfiles && authProfiles.length > 0 && (
           <select className="field-select" value={authProfileId} onChange={(e) => setAuthProfileId(e.target.value)}>
@@ -943,12 +994,12 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
 
       {authProfileId && (
         <div>
-          <label className="field-label">Proyecto real de Basecamp</label>
+          <label className="field-label">{t("projectDetail.basecamp.project")}</label>
           {bcProjectsError && <div className="flag">{AlertIcon} {bcProjectsError}</div>}
-          {bcProjects === null && !bcProjectsError && <div className="loading">Cargando proyectos reales...</div>}
+          {bcProjects === null && !bcProjectsError && <div className="loading">{t("projectDetail.basecamp.loadingProjects")}</div>}
           {bcProjects && bcProjects.length > 0 && (
             <select className="field-select" value={bcProjectId} onChange={(e) => handlePickProject(e.target.value)} required>
-              <option value="" disabled>Selecciona un proyecto</option>
+              <option value="" disabled>{t("projectDetail.basecamp.selectProject")}</option>
               {bcProjects.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
@@ -959,22 +1010,22 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
 
       {bcProjectId && (
         <div>
-          <label className="field-label">Card Table(s) — fuente real del "sprint actual"</label>
+          <label className="field-label">{t("projectDetail.basecamp.cardTables")}</label>
           {cardTablesError && <div className="flag">{AlertIcon} {cardTablesError}</div>}
-          {cardTables === null && !cardTablesError && <div className="loading">Cargando Card Tables reales...</div>}
+          {cardTables === null && !cardTablesError && <div className="loading">{t("projectDetail.basecamp.loadingCardTables")}</div>}
           {cardTables && cardTables.length === 0 && !cardTablesError && (
-            <div className="empty-state">Este proyecto de Basecamp no tiene Card Tables.</div>
+            <div className="empty-state">{t("projectDetail.basecamp.noCardTablesInProject")}</div>
           )}
           {cardTables && cardTables.length > 0 && (
             <div className="basecamp-card-table-picker">
-              {cardTables.map((t) => (
-                <label key={t.id} className="basecamp-card-table-option">
+              {cardTables.map((table) => (
+                <label key={table.id} className="basecamp-card-table-option">
                   <input
                     type="checkbox"
-                    checked={selectedCardTableIds.includes(t.id)}
-                    onChange={() => toggleCardTable(t.id)}
+                    checked={selectedCardTableIds.includes(table.id)}
+                    onChange={() => toggleCardTable(table.id)}
                   />
-                  {t.title}
+                  {table.title}
                 </label>
               ))}
             </div>
@@ -984,9 +1035,9 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
 
       {error && <div className="flag">{AlertIcon} {error}</div>}
       <div className="modal-actions">
-        <button type="button" className="btn-secondary" onClick={onCancel}>Cancelar</button>
+        <button type="button" className="btn-secondary" onClick={onCancel}>{t("common.cancel")}</button>
         <button type="submit" className="btn-success" disabled={busy || !bcProjectId}>
-          {busy ? "Guardando..." : "Vincular"}
+          {busy ? t("projectDetail.basecamp.saving") : t("projectDetail.basecamp.link")}
         </button>
       </div>
     </form>
@@ -994,7 +1045,9 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
 }
 
 function BasecampSection({ api, project, onProjectUpdated }) {
+  const { t } = useTranslation();
   const existing = project.basecamp;
+  const readOnly = useContext(ReadOnlyContext);
   const [showForm, setShowForm] = useState(false);
 
   const handleUnlink = async () => {
@@ -1019,14 +1072,16 @@ function BasecampSection({ api, project, onProjectUpdated }) {
     <div className="pd-subsection">
       <div className="pd-subsection-header">
         <h3>Basecamp</h3>
-        <button className="btn-primary" onClick={() => setShowForm(true)}>
-          {existing ? "Editar" : "Vincular Basecamp"}
-        </button>
+        {!readOnly && (
+          <button className="btn-primary" onClick={() => setShowForm(true)}>
+            {existing ? t("projectDetail.basecamp.edit") : t("projectDetail.basecamp.linkTitle")}
+          </button>
+        )}
       </div>
 
       {existing ? (
         <div className="pd-meta">
-          Vinculado a{" "}
+          {t("projectDetail.basecamp.linkedTo")}{" "}
           <a
             href={`https://3.basecamp.com/${existing.account_id}/projects/${existing.project_id}`}
             target="_blank"
@@ -1034,10 +1089,10 @@ function BasecampSection({ api, project, onProjectUpdated }) {
           >
             https://3.basecamp.com/{existing.account_id}/projects/{existing.project_id}
           </a>{" "}
-          <button type="button" className="btn-link" onClick={handleUnlink}>Desvincular</button>
+          {!readOnly && <button type="button" className="btn-link" onClick={handleUnlink}>{t("projectDetail.basecamp.unlink")}</button>}
           <BasecampMirrorCard api={api} project={project} />
           <BasecampSprintCard api={api} project={project} />
-          <BasecampPublishSettings api={api} project={project} />
+          {!readOnly && <BasecampPublishSettings api={api} project={project} />}
           {(existing.selectedCardTableIds || []).map((sprintId) => (
             <SprintPublicationStatus
               key={sprintId}
@@ -1052,18 +1107,20 @@ function BasecampSection({ api, project, onProjectUpdated }) {
         <div className="pv-empty-cta-list">
           <div className="pv-eic-item">
             <div className="pv-eic-text">
-              <strong>Sin Basecamp vinculado</strong>
-              <span>Sin esto no se puede mostrar el espejo real del proyecto ni sus Card Tables.</span>
+              <strong>{t("projectDetail.basecamp.notLinked")}</strong>
+              <span>{t("projectDetail.basecamp.notLinkedBody")}</span>
             </div>
-            <button className="btn-primary" onClick={() => setShowForm(true)}>
-              Integrar Basecamp
-            </button>
+            {!readOnly && (
+              <button className="btn-primary" onClick={() => setShowForm(true)}>
+                {t("projectDetail.basecamp.integrate")}
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {showForm && (
-        <Modal open onClose={() => setShowForm(false)} title="Vincular Basecamp" icon={icon}>
+        <Modal open onClose={() => setShowForm(false)} title={t("projectDetail.basecamp.linkTitle")} icon={icon}>
           <BasecampLinkForm api={api} project={project} onLinked={handleLinked} onCancel={() => setShowForm(false)} />
         </Modal>
       )}
@@ -1082,6 +1139,7 @@ const ARCHIVE_ICON = (
 );
 
 export default function ProjectDetailDrillDown({ api, project, agents = [], phases = [], onProjectUpdated, onProjectArchived }) {
+  const { t } = useTranslation();
   const [activeSection, setActiveSection] = useState(SECTIONS[0].id);
   const [currentProject, setCurrentProject] = useState(project);
   const [showArchiveModal, setShowArchiveModal] = useState(false);
@@ -1102,17 +1160,21 @@ export default function ProjectDetailDrillDown({ api, project, agents = [], phas
   };
 
   if (!currentProject) {
-    return <div className="empty-state">Selecciona un proyecto para ver su detalle.</div>;
+    return <div className="empty-state">{t("projectDetail.noSelection")}</div>;
   }
+
+  // Sin "access" (respuesta antigua o App API Key) se asume acceso completo; el backend decide igual.
+  const access = currentProject.access || { canEdit: true, canManage: true };
 
   return (
     <div className="pd-drilldown">
       <div className="pd-header">
         <h2>{currentProject.name}</h2>
-        <span className={`status-badge status-${currentProject.status}`}>{currentProject.status}</span>
-        {currentProject.status !== "archived" && (
+        <span className={`status-badge status-${currentProject.status}`}>{t(`projects.status.${currentProject.status}`, { defaultValue: currentProject.status })}</span>
+        {access.role && <span className="pd-role-badge">{t(`projectDetail.members.roles.${access.role}`)}</span>}
+        {currentProject.status !== "archived" && access.canManage && (
           <button className="btn-danger pd-archive-btn" onClick={() => setShowArchiveModal(true)}>
-            Eliminar proyecto
+            {t("projectDetail.archive.button")}
           </button>
         )}
       </div>
@@ -1120,19 +1182,13 @@ export default function ProjectDetailDrillDown({ api, project, agents = [], phas
       <DestructiveActionModal
         open={showArchiveModal}
         onClose={() => setShowArchiveModal(false)}
-        title="Eliminar proyecto"
+        title={t("projectDetail.archive.title")}
         icon={ARCHIVE_ICON}
-        description={
-          <>
-            Vas a eliminar <strong>{currentProject.name}</strong> de la vista de Proyectos. No se
-            borran sus datos — queda archivado y se puede recuperar. Sus repositorios/Basecamp
-            vinculados dejan de sincronizarse mientras esté archivado.
-          </>
-        }
+        description={t("projectDetail.archive.body", { name: currentProject.name })}
         verificationPhrase={currentProject.name}
-        verificationLabel="nombre del proyecto"
-        confirmLabel="Eliminar proyecto"
-        bandText={`Eliminar ${currentProject.name} lo archiva y lo saca de la vista de Proyectos — puede recuperarse después, no borra datos.`}
+        verificationLabel={t("projectDetail.archive.verifyLabel")}
+        confirmLabel={t("projectDetail.archive.confirm")}
+        bandText={t("projectDetail.archive.band", { name: currentProject.name })}
         onConfirm={handleArchive}
       />
 
@@ -1143,11 +1199,12 @@ export default function ProjectDetailDrillDown({ api, project, agents = [], phas
             className={`pd-tab ${activeSection === section.id ? "active" : ""}`}
             onClick={() => setActiveSection(section.id)}
           >
-            {section.label}
+            {t(section.label)}
           </button>
         ))}
       </div>
 
+      <ReadOnlyContext.Provider value={!access.canEdit}>
       <div className="pd-tab-content">
         {activeSection === "fases" && <FasesYAgentesSection api={api} project={currentProject} phases={phases} />}
         {activeSection === "brain" && (
@@ -1160,7 +1217,11 @@ export default function ProjectDetailDrillDown({ api, project, agents = [], phas
           <BasecampSection api={api} project={currentProject} onProjectUpdated={handleProjectUpdated} />
         )}
         {activeSection === "timeline" && <TimelineSection api={api} project={currentProject} />}
+        {activeSection === "members" && (
+          <MembersSection api={api} project={currentProject} canManage={access.canManage} onProjectUpdated={handleProjectUpdated} />
+        )}
       </div>
+      </ReadOnlyContext.Provider>
     </div>
   );
 }

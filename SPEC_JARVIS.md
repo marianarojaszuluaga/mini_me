@@ -3,7 +3,7 @@
 > arranca, los 24 endpoints del spec están registrados y verificados (`GET /health` responde,
 > `openapi.json` lista todas las rutas). Ver tabla de avance en §12.
 > **Creado**: Agosto 2026
-> **Depende de**: `SPEC.md` (Orquestrador 360 base — MAP + Orchestrator + 22 agentes + 5 fases)
+> **Depende de**: `SPEC.md` (Orquestrador 360 base — MAP + Orchestrator + 22 agentes + 5 fases; hoy el registro tiene 26, ver `app/services/agent_registry.py`)
 > **Elaboración técnica**: ver [`ARCHITECTURE_JARVIS.md`](ARCHITECTURE_JARVIS.md) — mapa contra
 > `src/` actual, secuencias del loop de chat, adaptadores de repo, reconciliación.
 > **Nombres**: "Jarvis" = "mini me" = "Orquestrador 360" — es el mismo sistema, tres nombres
@@ -23,7 +23,7 @@ entiende y qué tiene pendiente de entender la usuaria sobre el sistema mismo, i
 cualquier proyecto. Y el sistema **se autoevalúa y mejora con el tiempo**, con **números
 verificables** que demuestren que es real y que mejoró — no solo la palabra de que funciona.
 
-No reemplaza nada de `SPEC.md`: los 22 agentes, las 5 fases y el `toolRegistry` siguen igual.
+No reemplaza nada de `SPEC.md`: los agentes (22 en el SPEC original, 26 hoy en el registro), las 5 fases y el `toolRegistry` siguen igual.
 Jarvis Mode es la capa conversacional + de verdad + de memoria + de mejora, construida encima.
 
 ---

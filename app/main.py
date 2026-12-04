@@ -1,9 +1,8 @@
 """
 FastAPI application entrypoint — replaces src/server.js.
 
-CORS is left wide open (`allow_origins=["*"]`), matching the Express app's
-bare `cors()` call with no restriction. FRONTEND_URL exists in settings for
-whoever tightens this later.
+CORS uses an explicit origin list (Settings.cors_origins): FRONTEND_URL,
+ALLOWED_ORIGINS, and localhost only in development. Never a wildcard.
 """
 
 from __future__ import annotations
@@ -12,13 +11,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.core.errors import install_error_handlers
 from app.cron.sync_scheduler import start_scheduler
 from app.routers import (
     agents,
+    approvals,
     auth,
     brain,
     changelog,
     health,
+    invitations,
     jarvis_chat,
     mar_memory,
     metrics,
@@ -31,10 +33,12 @@ from app.routers import (
 settings = get_settings()
 
 app = FastAPI(title="Orquestrador 360 — MAP Backend", version="0.1.0")
+# Errores con código traducible: {detail, code, params} (ver app/core/errors.py).
+install_error_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,  # HU-AUD-007: lista explícita, nunca "*"
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -55,6 +59,8 @@ app.include_router(agents.router)
 # projects.py: /projects, /projects/{id}, /brain/ingest-event,
 # /brain/ingest-acta — all behind the auth dependency.
 app.include_router(projects.router)
+app.include_router(approvals.router)
+app.include_router(invitations.router)
 
 # mar_memory.py: GET/POST /mar/memory, DELETE /mar/memory/{id} — behind the
 # auth dependency (SPEC_JARVIS.md §6.3, §6.5).
@@ -68,12 +74,9 @@ app.include_router(jarvis_chat.router)
 # connections + Auth Profiles (SPEC_JARVIS.md §6.1/§6.2) — behind auth.
 app.include_router(repositories.router)
 
-# oauth.py: GET /auth-profiles/oauth/{provider}/start|callback — real OAuth
-# Authorization Code flow (SPEC_JARVIS.md §11, resolved 2026-08-14). NOT
-# behind the Bearer-auth dependency (browser top-level redirects can't carry
-# it) — /start authenticates via ?app_key= instead, /callback is the
-# provider's own redirect and needs no app auth at all (state param is the
-# CSRF guard).
+# oauth.py: POST /auth-profiles/oauth/{provider}/start (sesión de admin; devuelve
+# la URL del proveedor) y GET .../callback (redirección del proveedor; el
+# parámetro state es la protección CSRF).
 app.include_router(oauth.router)
 
 # brain.py: /projects/{id}/timeline, /projects/{id}/reconciliation[/run] —
@@ -95,6 +98,7 @@ app.include_router(changelog.router)
 # /orchestrator (matching how the Node app was reached via a rewrite from
 # /orchestrator/(.*)). No auth dependency, same as today's src/orchestrator.js
 # behavior for these routes.
+app.include_router(orchestrator.health_router, prefix="/orchestrator")
 app.include_router(orchestrator.router, prefix="/orchestrator")
 
 

@@ -1,0 +1,96 @@
+# CI (E-6): corre en cada push y pull request. Si algo falla, no se mezcla
+# (activar "Require status checks" en la protección de la rama principal).
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (pytest + pip-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest httpx pip-audit
+      - name: Tests (incluye el guardián de códigos de error y traducciones)
+        run: python -m pytest -q
+      - name: Vulnerabilidades conocidas en dependencias Python
+        run: pip-audit -r requirements.txt
+
+  dashboard:
+    name: Dashboard (traducciones + build + npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - name: Build (prebuild corre check:i18n)
+        run: npm run build
+      - name: Vulnerabilidades altas o críticas
+        run: npm audit --audit-level=high
+
+  smoke:
+    name: Smoke en navegador (roles, móvil, errores JS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [backend, dashboard]
+    env:
+      APP_API_KEYS: ci-smoke-key
+      JWT_SECRET: ci-only-secret-at-least-32-bytes-long
+      ANTHROPIC_API_KEY: not-used-in-smoke
+      ENVIRONMENT: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: pip install -r requirements.txt
+      - run: npm ci
+        working-directory: dashboard
+      - name: Playwright (Chromium)
+        working-directory: dashboard
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Levantar backend y dashboard
+        run: |
+          export STORAGE_DIR="$RUNNER_TEMP/smoke-store"
+          mkdir -p "$STORAGE_DIR"
+          nohup python -m uvicorn app.main:app --port 3001 > "$RUNNER_TEMP/api.log" 2>&1 &
+          (cd dashboard && nohup npx vite --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &)
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3001/health && curl -sf http://localhost:5173 > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/vite.log"; exit 1
+      - name: Smoke
+        working-directory: dashboard
+        run: node scripts/smoke.mjs

@@ -26,6 +26,10 @@ from app.services.brain.reconciliation import run_reconciliation
 from app.services.google_chat_client import GoogleChatError, send_message
 from app.services.metrics import collector
 from app.services.metrics.evaluate_invocation import evaluate_and_check
+from app.core.errors import ApiError
+from app.schemas.user import User
+from app.services.access import check_body_project, project_guard
+from app.services.auth_service import get_current_user_optional
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
@@ -128,9 +132,9 @@ async def invoke_agent_core(
     try:
         response = await call_client.messages.create(**kwargs)
     except anthropic.APIStatusError as error:
-        raise HTTPException(status_code=error.status_code, detail=str(error.message)) from error
+        raise ApiError(error.status_code, "ai_provider_error", str(error.message), message=str(error.message)) from error
     except anthropic.APIError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise ApiError(502, "ai_provider_error", str(error), message=str(error)) from error
 
     timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     result = {
@@ -201,8 +205,10 @@ async def invoke_agent(
     name: str,
     body: dict[str, Any] = Body(...),
     client: AsyncAnthropic = Depends(_get_anthropic_client),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
     project_id = body.get("projectId")
+    check_body_project(project_id, current_user, "edit")
     input_ = body.get("input", "")
     context = body.get("context")
     return await invoke_agent_core(client, name, project_id, input_, context)
@@ -212,6 +218,7 @@ async def invoke_agent(
 async def leo_notify(
     body: dict[str, Any] = Body(...),
     client: AsyncAnthropic = Depends(_get_anthropic_client),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
     """Runs `leo` (test result consolidator) and, unlike the generic
     `/agents/{name}/invoke`, actually delivers its `chat_message` to a real
@@ -221,6 +228,7 @@ async def leo_notify(
     — Mini me has no stored per-project webhook config yet, so this stays
     explicit per call rather than fabricating a default destination."""
     project_id = body.get("projectId")
+    check_body_project(project_id, current_user, "edit")
     input_ = body.get("input", "")
     context = body.get("context")
     webhook_url = body.get("webhookUrl")
@@ -254,8 +262,10 @@ async def leo_notify(
 async def orchestrate(
     body: dict[str, Any] = Body(...),
     client: AsyncAnthropic = Depends(_get_anthropic_client),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
     project_id = body.get("projectId")
+    check_body_project(project_id, current_user, "edit")
     phase = body.get("phase")
     step = body.get("step")
 
@@ -369,7 +379,7 @@ def _parse_pau_findings(report_text: str) -> list[Finding]:
         return []
 
 
-@router.post("/projects/{project_id}/qa-sweep")
+@router.post("/projects/{project_id}/qa-sweep", dependencies=[Depends(project_guard("edit"))])
 async def run_qa_sweep(
     project_id: str,
     scope: str = Query(default="project", pattern="^(project|release)$"),
@@ -456,7 +466,7 @@ async def run_qa_sweep(
     return sweep.to_public_dict()
 
 
-@router.post("/projects/{project_id}/qa-sweeps/{sweep_id}/signoff")
+@router.post("/projects/{project_id}/qa-sweeps/{sweep_id}/signoff", dependencies=[Depends(project_guard("edit"))])
 async def signoff_qa_sweep(project_id: str, sweep_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     """Sign-off humano real (2026-08-24, esquema de Finanz Butik) — un ciclo
     de QA no queda "cerrado" solo porque el gate mecánico dio APPROVED;

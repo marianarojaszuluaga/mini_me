@@ -13,10 +13,17 @@ import ApiClient from "./api-client.js";
 import AppShell from "./components/AppShell.jsx";
 import Landing from "./pages/Landing.jsx";
 import { applyStoredAppearance } from "./components/Settings/SettingsModal.jsx";
+import i18n from "./i18n/index.js";
+import { inviteToken } from "./invite.js";
 
 const STORAGE_KEY = "ORQ_APP_KEY";
 
 applyStoredAppearance();
+
+// Con un enlace de invitación se pasa por la pantalla de acceso aunque haya sesión:
+// ahí se elige crear cuenta o entrar (y la invitación se acepta al entrar).
+const STARTED_WITH_INVITE = !!inviteToken();
+if (STARTED_WITH_INVITE) localStorage.removeItem(STORAGE_KEY);
 
 export default function App() {
   const [appKey, setAppKey] = useState(localStorage.getItem(STORAGE_KEY) || "");
@@ -38,14 +45,8 @@ export default function App() {
         setAgents(agentsData);
       } catch (error) {
         console.error("Error loading initial data:", error);
-        // Multi-usuario (2026-09-09): a user JWT from /auth/login only
-        // authorizes /projects and /repositories today (see
-        // PLAN-i18n-multiusuario.md) — /agents and /phases still require the
-        // shared APP_API_KEYS token, so a JWT-only login surfaces here as a
-        // 401/403 on this initial load rather than silently half-working.
-        setLoginError(
-          `${error.message} — si iniciaste sesión con email/contraseña, todavía necesitás tu App API Key para el resto de la app (usá la opción avanzada).`
-        );
+        // Clave o sesión rechazada: se vuelve al login con el mensaje ya traducido (errors.<code>).
+        setLoginError(error.message);
         setAuthenticated(false);
         localStorage.removeItem(STORAGE_KEY);
       }
@@ -71,14 +72,13 @@ export default function App() {
     return (
       <Landing
         onAuthenticated={(token) => enterWithToken(token)}
-        onUseAppKey={enterWithToken}
         externalError={loginError}
       />
     );
   }
 
   if (loading) {
-    return <div className="loading">Cargando...</div>;
+    return <div className="loading">{i18n.t("app.loading")}</div>;
   }
 
   return <AppShell api={api} agents={agents} phases={phases} onLogout={logout} />;

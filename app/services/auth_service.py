@@ -10,12 +10,13 @@ Two login paths, one JWT:
   keys) ONLY if google-auth isn't installed, clearly logged as such so this
   never silently looks more secure than it is.
 
-JWT: signed with settings.JWT_SECRET (HS256), via python-jose (already a
+JWT: signed with settings.JWT_SECRET (HS256), via PyJWT (already a
 project dependency-of-choice per requirements — see pyproject additions).
 """
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from typing import Any
@@ -23,9 +24,11 @@ from typing import Any
 import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError
 
 from app.core.config import Settings, get_settings
+from app.core.errors import ApiError
 from app.core.storage import Storage, get_storage
 from app.schemas.user import User
 
@@ -37,6 +40,8 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 # bcrypt backend self-test trips over that same 72-byte limit on some
 # bcrypt versions (observed: ValueError during backend detection).
 _MAX_PASSWORD_BYTES = 72
+
+logger = logging.getLogger(__name__)
 
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRES_SECONDS = 60 * 60 * 24 * 7  # 7 days
@@ -73,17 +78,44 @@ def get_user_by_id(storage: Storage, user_id: str) -> dict[str, Any] | None:
     return _find_user(storage.read_users(), id=user_id)
 
 
+def registration_check(storage: Storage, email: str, invitation_token: str | None, settings: Settings) -> dict[str, Any] | None:
+    """Registro cerrado. Devuelve la invitación a aplicar, o None si es la primera
+    cuenta de una instalación nueva (que será admin).
+
+    - Sin usuarios todavía: se permite crear la primera cuenta. Si ADMIN_EMAILS está
+      definido, solo con uno de esos emails; en un despliegue es obligatorio
+      definirlo, para que no sea admin quien llegue primero a la URL.
+    - Con usuarios: hace falta una invitación abierta para ese mismo email.
+    Las respuestas no dicen si el email ya tiene cuenta.
+    """
+    from app.services import invitations
+
+    if not storage.read_users():
+        allowed = settings.admin_emails
+        if settings.is_deployed and not allowed:
+            raise ApiError(403, "setup_requires_admin_emails", "Set ADMIN_EMAILS before creating the first account")
+        if allowed and email.lower() not in allowed:
+            raise ApiError(403, "registration_invite_only", "Registration requires an invitation")
+        return None
+    if not invitation_token:
+        raise ApiError(403, "registration_invite_only", "Registration requires an invitation")
+    return invitations.require_open(invitation_token, email)
+
+
 def create_user(
     storage: Storage,
     email: str,
     password: str | None = None,
     name: str | None = None,
     google_id: str | None = None,
-    role: str = "owner",
+    role: str | None = None,
 ) -> User:
     email = email.lower()
     if get_user_by_email(storage, email):
         raise AuthError(status.HTTP_409_CONFLICT, "Email already registered")
+    if role is None:
+        # E-1/E-3: la primera cuenta del sistema administra; las siguientes son miembros.
+        role = "admin" if not storage.read_users() else "member"
 
     user = User(
         id=str(uuid.uuid4()),
@@ -99,9 +131,15 @@ def create_user(
     return user
 
 
+# Hash de relleno: si el email no existe se verifica igual contra él, para que la
+# respuesta tarde lo mismo y el tiempo no delate qué emails tienen cuenta.
+_DUMMY_HASH = bcrypt.hashpw(b"not-a-real-password", bcrypt.gensalt()).decode("ascii")
+
+
 def authenticate_with_password(storage: Storage, email: str, password: str) -> User:
     record = get_user_by_email(storage, email)
     if not record or not record.get("password_hash"):
+        verify_password(password, _DUMMY_HASH)
         raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
     if not verify_password(password, record["password_hash"]):
         raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
@@ -140,7 +178,9 @@ def verify_google_id_token(id_token_str: str, settings: Settings) -> dict[str, A
     return claims
 
 
-def login_or_create_google_user(storage: Storage, claims: dict[str, Any]) -> User:
+def login_or_create_google_user(
+    storage: Storage, claims: dict[str, Any], invitation_token: str | None = None, settings: Settings | None = None
+) -> User:
     google_id = claims.get("sub")
     email = (claims.get("email") or "").lower()
     if not google_id or not email:
@@ -151,6 +191,9 @@ def login_or_create_google_user(storage: Storage, claims: dict[str, Any]) -> Use
     )
     if record:
         if not record.get("google_id"):
+            # Solo se vincula Google a una cuenta existente si Google verificó ese email.
+            if not claims.get("email_verified"):
+                raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid Google token")
             record["google_id"] = google_id
             users = storage.read_users()
             for u in users:
@@ -159,15 +202,31 @@ def login_or_create_google_user(storage: Storage, claims: dict[str, Any]) -> Use
             storage.write_users(users)
         return User(**record)
 
-    return create_user(
+    # Cuenta nueva con Google: mismas reglas que el registro (invitación o primera cuenta).
+    invitation = registration_check(storage, email, invitation_token, settings or get_settings())
+    user = create_user(
         storage,
         email=email,
         name=claims.get("name"),
         google_id=google_id,
     )
+    if invitation is not None:
+        from app.services import invitations
+
+        invitations.accept(invitation_token, user.id, user.email)
+    return User(**get_user_by_id(storage, user.id))
+
+
+def _require_safe_jwt_secret(settings: Settings) -> None:
+    """Con el secreto por defecto cualquiera podría firmar un token de admin.
+    En un despliegue se niegan las sesiones hasta que se configure JWT_SECRET."""
+    if settings.jwt_secret_blocked:
+        logger.error("JWT_SECRET inseguro (por defecto o <32 bytes): sesiones de usuario desactivadas")
+        raise ApiError(503, "server_misconfigured_jwt", "Server misconfigured: JWT_SECRET is missing or too short")
 
 
 def create_access_token(user: User, settings: Settings) -> str:
+    _require_safe_jwt_secret(settings)
     now = int(time.time())
     payload = {
         "sub": user.id,
@@ -180,9 +239,10 @@ def create_access_token(user: User, settings: Settings) -> str:
 
 
 def decode_access_token(token: str, settings: Settings) -> dict[str, Any]:
+    _require_safe_jwt_secret(settings)
     try:
         return jwt.decode(token, settings.JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except JWTError as exc:
+    except PyJWTError as exc:
         raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token") from exc
 
 
@@ -220,6 +280,8 @@ async def get_current_user_optional(
     with existing APP_API_KEYS-only server-to-server callers."""
     if credentials is None or not credentials.credentials:
         return None
+    if credentials.credentials in settings.allowed_api_keys:
+        return None  # App API Key: acceso técnico, sin usuario (no se decodifica como JWT)
     try:
         payload = decode_access_token(credentials.credentials, settings)
     except AuthError:
