@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.cron.sync_scheduler import start_scheduler
 from app.routers import (
     agents,
+    approvals,
     auth,
     brain,
     changelog,
@@ -55,6 +56,7 @@ app.include_router(agents.router)
 # projects.py: /projects, /projects/{id}, /brain/ingest-event,
 # /brain/ingest-acta — all behind the auth dependency.
 app.include_router(projects.router)
+app.include_router(approvals.router)
 
 # mar_memory.py: GET/POST /mar/memory, DELETE /mar/memory/{id} — behind the
 # auth dependency (SPEC_JARVIS.md §6.3, §6.5).

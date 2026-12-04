@@ -34,6 +34,7 @@ from app.services.basecamp_client import (
     list_categories,
 )
 from app.services.basecamp_publisher import _PUBLICATIONS_SERIES, _rebuild_payload, retry_publication
+from app.services.project_health import compute_health, summarize_counts
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
@@ -131,6 +132,45 @@ async def list_projects(
     if current_user is not None:
         projects = [p for p in projects if p.get("owner_user_id") == current_user.id]
     return projects
+
+
+@router.get("/projects/summary")
+async def projects_summary(
+    include_archived: bool = False,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> list[dict[str, Any]]:
+    """HU-AUD-001 (Sofi D-02): una sola petición para la lista de proyectos.
+    Salud y contadores se calculan desde la última reconciliación guardada —
+    no dispara corridas nuevas. Debe declararse ANTES de /projects/{project_id}
+    para que "summary" no se interprete como id de proyecto."""
+    projects = get_storage().read_projects()
+    if current_user is not None:
+        projects = [p for p in projects if p.get("owner_user_id") == current_user.id]
+    if not include_archived:
+        projects = [p for p in projects if p.get("status") != "archived"]
+
+    result: list[dict[str, Any]] = []
+    for project in projects:
+        reconciliation = ((project.get("memory") or {}).get("projectBrain") or {}).get("reconciliation") or {}
+        brain = (project.get("memory") or {}).get("projectBrain") or {}
+        result.append(
+            {
+                "id": project.get("id"),
+                "name": project.get("name"),
+                "status": project.get("status"),
+                "currentPhase": project.get("currentPhase"),
+                "currentStep": project.get("currentStep"),
+                "owner": project.get("owner"),
+                "health": compute_health(project),
+                "counts": {
+                    **summarize_counts(project),
+                    "alerts": len(brain.get("alerts") or []),
+                    "decisions": len(brain.get("decisionLog") or []),
+                },
+                "reconciliationLastRunAt": reconciliation.get("lastRunAt"),
+            }
+        )
+    return result
 
 
 @router.get("/projects/{project_id}")
