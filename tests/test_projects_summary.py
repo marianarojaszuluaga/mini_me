@@ -41,7 +41,9 @@ def test_summary_devuelve_health_y_counts_por_proyecto(client):  # CP-001-08
     assert resp.status_code == 200
     row = next(p for p in resp.json() if p["id"] == pid)
     assert row["name"] == "Rediseño App Móvil"
-    assert row["health"] == {"state": "sin_evidencia", "reason": "1 de 2 AC sin test enlazado"}
+    assert row["health"]["state"] == "sin_evidencia"
+    assert row["health"]["code"] == "ac_sin_test"
+    assert row["health"]["params"] == {"count": 1, "total": 2}
     assert row["counts"]["acTotal"] == 2
     assert row["counts"]["acSinTest"] == 1
     assert row["counts"]["acTrazado"] == 1

@@ -53,7 +53,11 @@
     "marMemory": "Mar's Memory",
     "settings": "Settings",
     "language": "Language",
-    "logout": "Log out"
+    "logout": "Log out",
+    "lifecycle": "Lifecycle",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menuTitle": "Menu"
   },
   "projects": {
     "modal": {
@@ -75,26 +79,42 @@
     },
     "defaultOwner": "unassigned",
     "semaphore": {
-      "onTrack": "On track",
-      "attention": "Attention",
-      "blocked": "Blocked"
+      "sinDatos": "No data",
+      "sinEvidencia": "No evidence",
+      "trazado": "Traced",
+      "incumple": "Failing"
     },
     "backLink": "← Projects",
     "heading": {
       "loading": "Projects",
       "count_one": "{{count}} project",
       "count_other": "{{count}} projects",
-      "blockedSub_one": "{{count}} blocked by unresolved reconciliation gaps",
-      "blockedSub_other": "{{count}} blocked by unresolved reconciliation gaps"
+      "incumpleSub_one": "{{count}} failing",
+      "incumpleSub_other": "{{count}} failing"
     },
     "loading": "Loading projects...",
     "card": {
       "phase": "Phase {{phase}} · {{step}}"
     },
     "stats": {
-      "gaps": "Gaps",
       "alerts": "Alerts",
-      "decisions": "Decisions"
+      "decisions": "Decisions",
+      "acNoTest": "ACs w/o test"
+    },
+    "reason": {
+      "no_repos": "No repositories connected",
+      "reconciliation_pending": "Reconciliation pending",
+      "ac_sin_test": "{{count}} of {{total}} ACs without a linked test",
+      "ac_trazado": "Tests linked — no CI result",
+      "ac_no_cumple": "{{count}} ACs not met"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "error": {
+      "open": "Could not open the project: {{message}}",
+      "load": "Could not load projects: {{message}}"
     }
   },
   "settings": {
@@ -381,6 +401,112 @@
       "failed": "Failed",
       "retry": "Retry",
       "retrying": "Retrying..."
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "destructive": {
+    "failed": "The action could not be completed.",
+    "typeToConfirm": "Type \"{{phrase}}\" ({{label}}) to confirm",
+    "working": "Working..."
+  },
+  "projectDetail": {
+    "sections": {
+      "fases": "Project lifecycle",
+      "brain": "Project Brain",
+      "repos": "Linked repositories",
+      "basecamp": "Basecamp",
+      "timeline": "Activity timeline"
+    },
+    "status": {
+      "cumple": "Met",
+      "noCumple": "Not met",
+      "gap": "Gap",
+      "sinTest": "No test",
+      "conTest": "Test, no result",
+      "noReconciliable": "Not reconcilable",
+      "open": "Open (legacy)",
+      "closed": "Closed (legacy)"
+    },
+    "loadingPhases": "Loading phases...",
+    "noSelection": "Select a project to see its details.",
+    "agents": {
+      "invokeTitle": "Invoke {{agent}} for this project",
+      "noneTooling": "no agents (tooling)"
+    },
+    "recon": {
+      "title": "Reconciliation",
+      "running": "Reconciling...",
+      "run": "Reconcile now",
+      "empty": "No reconciliation results yet. Run \"Reconcile now\"."
+    },
+    "brain": {
+      "noDecisions": "No decisions recorded yet.",
+      "noAlerts": "No open alerts."
+    },
+    "repos": {
+      "selectEnv": "Select an environment (prod or develop).",
+      "connectTitle": "Connect repository",
+      "authProfile": "Auth Profile",
+      "repository": "Repository",
+      "loadingRepos": "Loading the account's repositories...",
+      "private": "(private)",
+      "environment": "Environment",
+      "environmentRequired": "Environment (required)",
+      "branches": "Branches to monitor",
+      "removeBranch": "Remove {{branch}}",
+      "branchPlaceholder": "branch to monitor (e.g. develop)",
+      "connecting": "Connecting...",
+      "connect": "Connect",
+      "selectRepo": "Select a repository",
+      "manualInstead": "Enter owner/repo manually instead",
+      "backToList": "Back to the real list",
+      "noEnvironment": "no environment",
+      "addRepo": "Add repository",
+      "integrate": "Connect repo",
+      "add": "Add",
+      "noAuthProfile": "There is no Auth Profile yet. Create one first (Auth Profiles section) before you can connect a repository.",
+      "lastSync": "Last sync",
+      "never": "never",
+      "retrying": "Retrying…",
+      "retry": "Retry",
+      "notSyncedYet": "Not synced yet",
+      "emptyTitle": "No repository connected",
+      "emptyBody": "Reconciliation can't verify code without at least one repository."
+    },
+    "loadingAuthProfiles": "Loading Auth Profiles...",
+    "timeline": {
+      "loading": "Loading timeline...",
+      "empty": "No activity recorded yet."
+    },
+    "basecamp": {
+      "loadingMirror": "Loading the real Basecamp mirror...",
+      "noCardTables": "No Card Tables in the mirror yet.",
+      "authProfile": "Basecamp Auth Profile",
+      "project": "Real Basecamp project",
+      "loadingProjects": "Loading real projects...",
+      "selectProject": "Select a project",
+      "cardTables": "Card Table(s) — real source of the \"current sprint\"",
+      "loadingCardTables": "Loading real Card Tables...",
+      "noCardTablesInProject": "This Basecamp project has no Card Tables.",
+      "saving": "Saving...",
+      "link": "Link",
+      "edit": "Edit",
+      "linkTitle": "Link Basecamp",
+      "unlink": "Unlink",
+      "notLinked": "No Basecamp linked",
+      "notLinkedBody": "Without it, the real project mirror and its Card Tables can't be shown.",
+      "integrate": "Connect Basecamp"
+    },
+    "archive": {
+      "button": "Archive project",
+      "title": "Archive project",
+      "confirm": "Archive",
+      "verifyLabel": "project name",
+      "body": "You are about to archive {{name}} and remove it from the Projects view. No data is deleted: it stays archived and can be restored. Its linked repositories and Basecamp stop syncing while it is archived.",
+      "band": "Archiving {{name}} removes it from the Projects view. It can be restored later; no data is deleted."
     }
   }
 }
