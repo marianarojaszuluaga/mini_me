@@ -24,9 +24,26 @@ from anthropic import AsyncAnthropic
 from app.core.config import get_settings
 from app.core.storage import get_storage
 from app.schemas.mar_memory import MarMemoryEntry
-from app.services import agent_registry, mar_memory
+from app.services import agent_registry, approvals, mar_memory
 from app.services.brain import ingest as brain_ingest
 from app.services.brain import reconciliation as brain_reconciliation
+
+def build_invoke_agent_description() -> str:
+    """HU-AUD-003 (Sofi D-04): el catálogo sale del registry, nunca de un número escrito a mano."""
+    agents = agent_registry.list_agents()
+    if not agents:
+        return (
+            "Invokes a registered agent with a given input. No hay agentes registrados "
+            "en este momento."
+        )
+    ids = ", ".join(f"'{a['id']}'" for a in agents)
+    return (
+        f"Invokes one of the {len(agents)} registered agents: {ids}. Pass the agent id as "
+        "agent_name and the input/prompt as input. Use this when the user explicitly asks "
+        "Jarvis to run an agent, not for answering questions Jarvis can answer from context "
+        "alone. The invocation requires the user's approval before it runs."
+    )
+
 
 # ---------------------------------------------------------------------------
 # Tool schemas — Anthropic SDK `input_schema` format
@@ -93,12 +110,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "invoke_agent",
-        "description": (
-            "Invokes one of the 22 real MAP agents (e.g. 'gime', 'gabi', "
-            "'vale') with a given input, and returns its output. Use this "
-            "when the user explicitly asks Jarvis to run an agent, not for "
-            "answering questions Jarvis can answer from context alone."
-        ),
+        "description": build_invoke_agent_description(),
         "input_schema": {
             "type": "object",
             "properties": {
@@ -131,7 +143,8 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "properties": {
                 "type": {
                     "type": "string",
-                    "description": "Category of the entry, e.g. 'preference', 'correction', 'fact'.",
+                    "enum": ["understanding", "open_question", "correction"],
+                    "description": "Category of the entry. 'correction' when the user corrects an assumption; 'understanding' for a stated fact; 'open_question' for something unresolved.",
                 },
                 "content": {
                     "type": "string",
@@ -139,7 +152,8 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 },
                 "source": {
                     "type": "string",
-                    "description": "Where this came from, e.g. 'jarvis_chat'.",
+                    "enum": ["chat", "manual"],
+                    "description": "Where this came from. Use 'chat' for entries Jarvis proposes in conversation.",
                 },
             },
             "required": ["type", "content"],
@@ -204,7 +218,8 @@ async def read_reconciliation(project_id: str) -> dict[str, Any]:
     }
 
 
-async def invoke_agent(agent_name: str, input: str, project_id: str | None = None) -> dict[str, Any]:  # noqa: A002 - matches tool schema param name
+async def _run_invoke_agent(agent_name: str, input: str, project_id: str | None = None) -> dict[str, Any]:  # noqa: A002 - matches tool schema param name
+    """Ejecutor real. Solo se llama desde approvals.approve(), nunca directo desde el loop de Jarvis."""
     """Invokes a real agent and returns its output.
 
     Deliberately self-contained (not delegating to routers/agents.py's
@@ -256,10 +271,57 @@ async def invoke_agent(agent_name: str, input: str, project_id: str | None = Non
     }
 
 
-async def write_mar_memory(type: str, content: str, source: str | None = "jarvis_chat", id: str | None = None) -> dict[str, Any]:  # noqa: A002
+async def _run_write_mar_memory(type: str, content: str, source: str | None = "chat", id: str | None = None) -> dict[str, Any]:  # noqa: A002
+    """Ejecutor real. Solo se llama desde approvals.approve()."""
     entry = MarMemoryEntry(**({"id": id} if id else {}), type=type, content=content, source=source)
     saved = mar_memory.add_or_update_entry(entry)
     return {"saved": True, "entry": saved}
+
+
+async def invoke_agent(agent_name: str, input: str, project_id: str | None = None) -> dict[str, Any]:  # noqa: A002
+    """HU-AUD-002 · AC-002-7: no ejecuta nada. Valida y deja la invocación pendiente."""
+    if not agent_registry.is_known_agent(agent_name):
+        return {"found": False, "agent_name": agent_name, "reason": "unknown agent"}
+    item = approvals.create_pending(
+        kind="invoke_agent",
+        payload={"agent_name": agent_name, "input": input, "project_id": project_id},
+        summary=f"Invocar agente '{agent_name}' con: «{input}»",
+        project_id=project_id,
+    )
+    return {
+        "status": "pending_approval",
+        "approval_id": item["id"],
+        "summary": item["summary"],
+        "message": "Requiere aprobación del usuario antes de ejecutarse.",
+    }
+
+
+async def write_mar_memory(type: str, content: str, source: str | None = "chat", id: str | None = None) -> dict[str, Any]:  # noqa: A002
+    """HU-AUD-002 · AC-002-7: valida el contenido y deja la escritura pendiente."""
+    MarMemoryEntry(**({"id": id} if id else {}), type=type, content=content, source=source)  # solo validar
+    item = approvals.create_pending(
+        kind="write_mar_memory",
+        payload={"type": type, "content": content, "source": source, "id": id},
+        summary=f"Guardar en Memoria de Mar ({type}): «{content}»",
+    )
+    return {
+        "status": "pending_approval",
+        "approval_id": item["id"],
+        "summary": item["summary"],
+        "message": "Requiere aprobación del usuario antes de guardarse.",
+    }
+
+
+async def _exec_invoke_agent(payload: dict[str, Any]) -> dict[str, Any]:
+    return await _run_invoke_agent(**payload)
+
+
+async def _exec_write_mar_memory(payload: dict[str, Any]) -> dict[str, Any]:
+    return await _run_write_mar_memory(**payload)
+
+
+approvals.EXECUTORS["invoke_agent"] = _exec_invoke_agent
+approvals.EXECUTORS["write_mar_memory"] = _exec_write_mar_memory
 
 
 TOOL_RESOLVERS: dict[str, Any] = {

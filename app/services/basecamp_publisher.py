@@ -27,6 +27,7 @@ from html.parser import HTMLParser
 from typing import Any
 
 from app.core.storage import get_storage
+from app.services import approvals
 from app.schemas.basecamp_publication import (
     BasecampPublication,
     EventType,
@@ -165,17 +166,41 @@ async def resolve_and_cache_board_id(
     return board_id
 
 
+def _require_approval(approval_id: str) -> None:
+    """HU-AUD-002 · AC-002-13 (Sofi D-05): una publicación exige una aprobación
+    `basecamp_publish` ya aprobada. Se valida antes de tocar la red."""
+    item = approvals.get(approval_id)
+    if item is None:
+        raise BasecampError("Publicación requiere aprobación: la aprobación indicada no existe")
+    if item.get("kind") != "basecamp_publish":
+        raise BasecampError("La aprobación indicada no es del tipo basecamp_publish")
+    if item.get("status") != "approved":
+        raise BasecampError("La publicación requiere una aprobación que esté aprobada")
+
+
+async def _authorize_basecamp_publish(payload: dict[str, Any]) -> dict[str, Any]:
+    """Ejecutor de aprobación: autoriza. La publicación real la hace quien llama a
+    publish_event con este approval_id; aprobar no publica por sí solo."""
+    return {"authorized": True, "note": "La publicación se ejecuta al llamar publish_event con este approval_id"}
+
+
+approvals.EXECUTORS["basecamp_publish"] = _authorize_basecamp_publish
+
+
 async def publish_event(
     auth_profile: AuthProfile,
     project: dict[str, Any],
     sprint_id: str,
     event_type: EventType,
     payload: SprintStartedPayload | SprintClosedPayload,
+    *,
+    approval_id: str,
 ) -> BasecampPublication:
     """BasecampPublisher.publish(event) — SPEC §2.1/§2.2/§2.3. Síncrono por
     ahora (ver docstring del módulo — la cola real, tarea 45, no está
     construida todavía): quien llame a esto debe saber que sí espera a
     Basecamp, a diferencia de HU-041 CA-6."""
+    _require_approval(approval_id)
     existing = _find_publication(sprint_id, event_type)
     if existing:
         return BasecampPublication(**existing)
