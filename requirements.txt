@@ -2,7 +2,7 @@
 # repo root, not pyproject.toml. Kept in sync with pyproject.toml manually —
 # pyproject.toml stays the source of truth for local dev (pip install -e .).
 fastapi==0.141.1
-uvicorn[standard]==0.52.1
+uvicorn[standard]==0.55.0
 pydantic==2.13.4
 pydantic-settings==2.15.0
 anthropic==0.121.0
