@@ -127,7 +127,7 @@ Compatibilidad: `GET /projects` y `GET /projects/{id}` no cambian.
 | Método | Ruta | Respuesta | Errores |
 |---|---|---|---|
 | GET | `/approvals?status=pending&projectId=` | lista de aprobaciones | — |
-| POST | `/approvals/{id}/approve` | aprobación con `status` y `result` | 404 si no existe; 403 si el proyecto no es del usuario; 409 si ya no está `pending` |
+| POST | `/approvals/{id}/approve` | aprobación con `status` y `result` | 404 si no existe o si el proyecto no es del usuario (mismo criterio que `/projects/{id}`); 409 si ya no está `pending` |
 | POST | `/approvals/{id}/reject` | aprobación con `status = rejected` | 404; 409 si ya no está `pending` |
 
 Forma de una aprobación:

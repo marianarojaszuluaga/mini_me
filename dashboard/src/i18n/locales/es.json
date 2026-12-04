@@ -53,7 +53,11 @@
     "marMemory": "Memoria de Mar",
     "settings": "Configuración",
     "language": "Idioma",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "lifecycle": "Ciclo de vida",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "menuTitle": "Menú"
   },
   "projects": {
     "modal": {
@@ -75,26 +79,42 @@
     },
     "defaultOwner": "sin asignar",
     "semaphore": {
-      "onTrack": "En curso",
-      "attention": "Atención",
-      "blocked": "Bloqueado"
+      "sinDatos": "Sin datos",
+      "sinEvidencia": "Sin evidencia",
+      "trazado": "Trazado",
+      "incumple": "Incumple"
     },
     "backLink": "← Proyectos",
     "heading": {
       "loading": "Proyectos",
       "count_one": "{{count}} proyecto",
       "count_other": "{{count}} proyectos",
-      "blockedSub_one": "{{count}} bloqueado por gaps de reconciliación sin resolver",
-      "blockedSub_other": "{{count}} bloqueados por gaps de reconciliación sin resolver"
+      "incumpleSub_one": "{{count}} en incumplimiento",
+      "incumpleSub_other": "{{count}} en incumplimiento"
     },
     "loading": "Cargando proyectos...",
     "card": {
       "phase": "Fase {{phase}} · {{step}}"
     },
     "stats": {
-      "gaps": "Gaps",
       "alerts": "Alertas",
-      "decisions": "Decisiones"
+      "decisions": "Decisiones",
+      "acNoTest": "AC sin test"
+    },
+    "reason": {
+      "no_repos": "Sin repositorios conectados",
+      "reconciliation_pending": "Reconciliación pendiente",
+      "ac_sin_test": "{{count}} de {{total}} AC sin test enlazado",
+      "ac_trazado": "Tests enlazados — sin resultado de CI",
+      "ac_no_cumple": "{{count}} AC no cumplen"
+    },
+    "status": {
+      "active": "Activo",
+      "archived": "Archivado"
+    },
+    "error": {
+      "open": "No se pudo abrir el proyecto: {{message}}",
+      "load": "No se pudieron cargar los proyectos: {{message}}"
     }
   },
   "settings": {
@@ -381,6 +401,112 @@
       "failed": "Falló",
       "retry": "Reintentar",
       "retrying": "Reintentando..."
+    }
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "close": "Cerrar"
+  },
+  "destructive": {
+    "failed": "No se pudo completar la acción.",
+    "typeToConfirm": "Escribe \"{{phrase}}\" ({{label}}) para confirmar",
+    "working": "Procesando..."
+  },
+  "projectDetail": {
+    "sections": {
+      "fases": "Ciclo de vida del proyecto",
+      "brain": "Project Brain",
+      "repos": "Repositorios asociados",
+      "basecamp": "Basecamp",
+      "timeline": "Timeline de actividad"
+    },
+    "status": {
+      "cumple": "Cumple",
+      "noCumple": "No cumple",
+      "gap": "Gap",
+      "sinTest": "Sin test",
+      "conTest": "Con test, sin resultado",
+      "noReconciliable": "No reconciliable",
+      "open": "Abierto (legacy)",
+      "closed": "Cerrado (legacy)"
+    },
+    "loadingPhases": "Cargando fases...",
+    "noSelection": "Selecciona un proyecto para ver su detalle.",
+    "agents": {
+      "invokeTitle": "Invocar a {{agent}} para este proyecto",
+      "noneTooling": "sin agentes (tooling)"
+    },
+    "recon": {
+      "title": "Reconciliación",
+      "running": "Reconciliando...",
+      "run": "Reconciliar ahora",
+      "empty": "Sin resultados de reconciliación todavía. Corre \"Reconciliar ahora\"."
+    },
+    "brain": {
+      "noDecisions": "Sin decisiones registradas todavía.",
+      "noAlerts": "Sin alertas abiertas."
+    },
+    "repos": {
+      "selectEnv": "Selecciona un environment (prod o develop).",
+      "connectTitle": "Conectar repositorio",
+      "authProfile": "Auth Profile",
+      "repository": "Repositorio",
+      "loadingRepos": "Cargando repos reales de la cuenta...",
+      "private": "(privado)",
+      "environment": "Ambiente",
+      "environmentRequired": "Environment (obligatorio)",
+      "branches": "Ramas a monitorear",
+      "removeBranch": "Quitar {{branch}}",
+      "branchPlaceholder": "rama a monitorear (ej. develop)",
+      "connecting": "Conectando...",
+      "connect": "Conectar",
+      "selectRepo": "Selecciona un repositorio",
+      "manualInstead": "Escribir owner/repo manualmente en su lugar",
+      "backToList": "Volver a elegir de la lista real",
+      "noEnvironment": "sin environment",
+      "addRepo": "Agregar repositorio",
+      "integrate": "Integrar repo",
+      "add": "Agregar",
+      "noAuthProfile": "No hay ningún Auth Profile creado todavía. Crea uno primero (sección de Auth Profiles) antes de poder conectar un repositorio.",
+      "lastSync": "Última sincronización",
+      "never": "nunca",
+      "retrying": "Reintentando…",
+      "retry": "Reintentar",
+      "notSyncedYet": "Sin sincronizar todavía",
+      "emptyTitle": "Sin repositorio conectado",
+      "emptyBody": "La reconciliación no puede verificar código sin al menos un repo."
+    },
+    "loadingAuthProfiles": "Cargando Auth Profiles...",
+    "timeline": {
+      "loading": "Cargando timeline...",
+      "empty": "Sin actividad registrada todavía."
+    },
+    "basecamp": {
+      "loadingMirror": "Cargando espejo real de Basecamp...",
+      "noCardTables": "Sin Card Tables en el espejo todavía.",
+      "authProfile": "Auth Profile de Basecamp",
+      "project": "Proyecto real de Basecamp",
+      "loadingProjects": "Cargando proyectos reales...",
+      "selectProject": "Selecciona un proyecto",
+      "cardTables": "Card Table(s) — fuente real del \"sprint actual\"",
+      "loadingCardTables": "Cargando Card Tables reales...",
+      "noCardTablesInProject": "Este proyecto de Basecamp no tiene Card Tables.",
+      "saving": "Guardando...",
+      "link": "Vincular",
+      "edit": "Editar",
+      "linkTitle": "Vincular Basecamp",
+      "unlink": "Desvincular",
+      "notLinked": "Sin Basecamp vinculado",
+      "notLinkedBody": "Sin esto no se puede mostrar el espejo real del proyecto ni sus Card Tables.",
+      "integrate": "Integrar Basecamp"
+    },
+    "archive": {
+      "button": "Archivar proyecto",
+      "title": "Archivar proyecto",
+      "confirm": "Archivar",
+      "verifyLabel": "nombre del proyecto",
+      "body": "Vas a archivar {{name}} y sacarlo de la vista de Proyectos. No se borran sus datos: queda archivado y se puede recuperar. Sus repositorios y Basecamp vinculados dejan de sincronizarse mientras esté archivado.",
+      "band": "Archivar {{name}} lo saca de la vista de Proyectos. Puede recuperarse después; no borra datos."
     }
   }
 }

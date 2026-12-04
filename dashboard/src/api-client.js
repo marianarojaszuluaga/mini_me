@@ -57,6 +57,24 @@ export default class ApiClient {
     return this.request("/projects");
   }
 
+  // HU-AUD-001: una sola petición para la lista (salud y contadores ya calculados).
+  getProjectsSummary(includeArchived = false) {
+    return this.request(`/projects/summary${includeArchived ? "?include_archived=true" : ""}`);
+  }
+
+  // HU-AUD-002: cola de aprobaciones de Jarvis.
+  getApprovals(status = "pending") {
+    return this.request(`/approvals?status=${encodeURIComponent(status)}`);
+  }
+
+  approveAction(approvalId) {
+    return this.request(`/approvals/${encodeURIComponent(approvalId)}/approve`, { method: "POST" });
+  }
+
+  rejectAction(approvalId) {
+    return this.request(`/approvals/${encodeURIComponent(approvalId)}/reject`, { method: "POST" });
+  }
+
   getProject(id) {
     return this.request(`/projects/${id}`);
   }

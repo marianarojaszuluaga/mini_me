@@ -68,7 +68,7 @@
 - **AC-002-8** Las lecturas (`read_project_brain`, `read_timeline`, `read_reconciliation`) siguen ejecutándose sin aprobación.
 - **AC-002-9** `approve` ejecuta el ejecutor del `kind` y guarda `status`, `result`, `resolvedAt`. Si el ejecutor falla, `status = failed` y `error` con el mensaje.
 - **AC-002-10** `approve` y `reject` solo actúan sobre `status == "pending"`. Cualquier otro estado devuelve 409.
-- **AC-002-11** Si la aprobación tiene `projectId`, el usuario debe tener acceso a ese proyecto (`_get_owned_project`). Si no, 403.
+- **AC-002-11** Si la aprobación tiene `projectId`, el usuario debe tener acceso a ese proyecto (`_get_owned_project`). Si no, **404** (mismo criterio que el resto de `/projects`: no revelar que el proyecto existe). Ajustado en T6 desde el 403 inicial.
 - **AC-002-12** El resumen de la aprobación incluye el agente o la clave/valor a escribir, truncado a 200 caracteres.
 - **AC-002-13** `publish_event` (Basecamp) exige `approval_id` de una aprobación `approved` y de `kind == "basecamp_publish"`. Sin ella lanza `BasecampError`. Ver `01-sofi-arquitectura.md` D-05.
 
@@ -79,7 +79,7 @@
 | Aprobar algo ya resuelto | 409 `"Esta aprobación ya fue resuelta"` |
 | El agente invocado falla al aprobar | `status = failed`; el panel muestra "Falló: {error}" y permite reintentar con un nuevo pedido, no con el mismo id |
 | `publish_event` sin aprobación | `BasecampError("Publicación requiere aprobación explícita (approval_id)")` |
-| Proyecto sin acceso | 403 `"No tenés acceso a este proyecto"` |
+| Proyecto sin acceso | 404 `"Project not found"` (mismo criterio que `/projects/{id}`) |
 
 ## 3. REFERENCIA VISUAL
 > Panel de estado de `ChatPanel.jsx` (columna derecha), nueva sección "Aprobaciones pendientes" encima de "Alertas de reconciliación".

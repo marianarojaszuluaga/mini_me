@@ -40,7 +40,7 @@ Tipos: **U** unitaria (pytest, sin red) · **I** integración (`TestClient`) · 
 | CP-002-08 | U | `read_project_brain` sigue devolviendo datos sin aprobación | 002-8 | idem | ⏳ |
 | CP-002-09 | I | `POST /approvals/{id}/approve` ejecuta y devuelve `approved` con `result` | 002-4 | `tests/test_approvals_router.py` | ⏳ |
 | CP-002-10 | I | `approve` sobre aprobación ya resuelta → 409 | 002-10 | idem | ⏳ |
-| CP-002-11 | I | `approve` con `projectId` de proyecto ajeno (JWT de otro usuario) → 403 | 002-11 | idem | ⏳ |
+| CP-002-11 | I | `approve` con `projectId` de proyecto ajeno (JWT de otro usuario) → 404 | 002-11 | idem | ⏳ |
 | CP-002-12 | I | `approve` de id inexistente → 404 | §2.3 | idem | ⏳ |
 | CP-002-13 | U | `publish_event` sin `approval_id` → `BasecampError` | 002-13 | `tests/test_basecamp_publisher.py` | ⏳ |
 | CP-002-14 | U | `publish_event` con aprobación `pending` → `BasecampError` | 002-13 | idem | ⏳ |

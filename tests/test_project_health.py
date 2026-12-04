@@ -20,12 +20,15 @@ def _gap(status, hu="HU-1"):
 
 def test_sin_repos_ni_reconciliacion_es_sin_datos_con_razon_de_repos():  # CP-001-01
     health = compute_health(_project())
-    assert health == {"state": HealthState.SIN_DATOS, "reason": "Sin repositorios conectados"}
+    assert health["state"] == HealthState.SIN_DATOS
+    assert health["code"] == "no_repos"
+    assert health["reason"] == "Sin repositorios conectados"
 
 
 def test_con_repos_sin_reconciliacion_es_sin_datos_pendiente():  # CP-001-02
     health = compute_health(_project(repos=[{"id": "r1"}]))
-    assert health == {"state": HealthState.SIN_DATOS, "reason": "Reconciliación pendiente"}
+    assert health["state"] == HealthState.SIN_DATOS
+    assert health["code"] == "reconciliation_pending"
 
 
 def test_una_de_tres_sin_test_es_sin_evidencia_con_conteo():  # CP-001-03
@@ -33,6 +36,8 @@ def test_una_de_tres_sin_test_es_sin_evidencia_con_conteo():  # CP-001-03
     health = compute_health(project)
     assert health["state"] == HealthState.SIN_EVIDENCIA
     assert health["reason"] == "1 de 3 AC sin test enlazado"
+    assert health["code"] == "ac_sin_test"
+    assert health["params"] == {"count": 1, "total": 3}
 
 
 def test_todas_con_test_es_trazado_y_nunca_cumple():  # CP-001-04
@@ -45,7 +50,9 @@ def test_todas_con_test_es_trazado_y_nunca_cumple():  # CP-001-04
 def test_no_cumple_gana_aunque_haya_sin_test():  # CP-001-05
     project = _project(gaps=[_gap("sin_test"), _gap("no_cumple")])
     health = compute_health(project)
-    assert health == {"state": HealthState.INCUMPLE, "reason": "1 AC no cumplen"}
+    assert health["state"] == HealthState.INCUMPLE
+    assert health["code"] == "ac_no_cumple"
+    assert health["params"] == {"count": 1}
 
 
 def test_no_reconciliable_no_suma_a_total():  # CP-001-06

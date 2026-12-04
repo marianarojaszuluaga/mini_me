@@ -90,12 +90,18 @@ function NewProjectModal({ open, onClose, onCreate }) {
   );
 }
 
-const SEMAPHORE_KEY = { "on-track": "onTrack", attention: "attention", blocked: "blocked" };
+// HU-AUD-001: la pastilla usa el estado que calcula el backend (project_health.py).
+// El frontend no decide semáforo: solo lo traduce y lo muestra.
+const HEALTH_LABEL_KEY = {
+  sin_datos: "projects.semaphore.sinDatos",
+  sin_evidencia: "projects.semaphore.sinEvidencia",
+  trazado: "projects.semaphore.trazado",
+  incumple: "projects.semaphore.incumple",
+};
 
 export default function ProjectsView({ api, agents, phases, initialProjectId, onInitialProjectConsumed }) {
   const { t } = useTranslation();
-  const [projects, setProjects] = useState([]);
-  const [gapsByProject, setGapsByProject] = useState({});
+  const [summary, setSummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedProject, setSelectedProject] = useState(null);
@@ -105,25 +111,14 @@ export default function ProjectsView({ api, agents, phases, initialProjectId, on
     setLoading(true);
     setError("");
     try {
-      const projectList = await api.getProjects();
-      setProjects(projectList);
-      const entries = await Promise.all(
-        projectList.map(async (project) => {
-          try {
-            const reconciliation = await api.getReconciliation(project.id);
-            const gaps = Array.isArray(reconciliation) ? reconciliation : reconciliation?.gaps || [];
-            return [project.id, gaps.filter((g) => g.status !== "cumple")];
-          } catch {
-            return [project.id, []];
-          }
-        })
-      );
-      setGapsByProject(Object.fromEntries(entries));
+      // HU-AUD-001 AC-001-1: una sola petición, en lugar de una reconciliación por proyecto.
+      setSummary(await api.getProjectsSummary());
     } catch (err) {
-      setError(err.message);
+      setSummary([]);
+      setError(t("projects.error.load", { message: err.message }));
     }
     setLoading(false);
-  }, [api]);
+  }, [api, t]);
 
   useEffect(() => {
     load();
@@ -137,24 +132,23 @@ export default function ProjectsView({ api, agents, phases, initialProjectId, on
     api
       .getProject(initialProjectId)
       .then(setSelectedProject)
+      .catch((err) => setError(t("projects.error.open", { message: err.message })))
       .finally(() => onInitialProjectConsumed?.());
-  }, [api, initialProjectId, onInitialProjectConsumed]);
+  }, [api, initialProjectId, onInitialProjectConsumed, t]);
 
   const handleCreate = async (data) => {
     await api.createProject(data);
     await load();
   };
 
+  // HU-AUD-006 AC-006-4: un fallo al abrir se muestra; la lista sigue visible.
   const handleSelect = async (projectId) => {
-    const detail = await api.getProject(projectId);
-    setSelectedProject(detail);
-  };
-
-  const semaphoreFor = (projectId) => {
-    const count = (gapsByProject[projectId] || []).length;
-    if (count >= 3) return "blocked";
-    if (count >= 1) return "attention";
-    return "on-track";
+    try {
+      const detail = await api.getProject(projectId);
+      setSelectedProject(detail);
+    } catch (err) {
+      setError(t("projects.error.open", { message: err.message }));
+    }
   };
 
   if (selectedProject) {
@@ -181,19 +175,15 @@ export default function ProjectsView({ api, agents, phases, initialProjectId, on
     );
   }
 
-  // Soft-deleted ("Eliminar proyecto") projects are archived, not removed —
-  // real data stays, they just drop out of the active Proyectos grid.
-  const visibleProjects = projects.filter((p) => p.status !== "archived");
-  const blockedCount = visibleProjects.filter((p) => semaphoreFor(p.id) === "blocked").length;
+  // Los proyectos archivados ya vienen excluidos por el backend (include_archived=false).
+  const incumpleCount = summary.filter((p) => p.health?.state === "incumple").length;
 
   return (
     <div className="pv-view">
       <div className="pv-heading">
-        <h1>{loading ? t("projects.heading.loading") : t("projects.heading.count", { count: visibleProjects.length })}</h1>
-        {!loading && blockedCount > 0 && (
-          <p className="pv-heading-sub">
-            {t("projects.heading.blockedSub", { count: blockedCount })}
-          </p>
+        <h1>{loading ? t("projects.heading.loading") : t("projects.heading.count", { count: summary.length })}</h1>
+        {!loading && incumpleCount > 0 && (
+          <p className="pv-heading-sub">{t("projects.heading.incumpleSub", { count: incumpleCount })}</p>
         )}
       </div>
 
@@ -202,36 +192,46 @@ export default function ProjectsView({ api, agents, phases, initialProjectId, on
         <div className="loading">{t("projects.loading")}</div>
       ) : (
         <div className="pv-grid">
-          {visibleProjects.map((project) => {
-            const brain = project.memory?.projectBrain || {};
-            const semaphore = semaphoreFor(project.id);
+          {summary.map((project) => {
+            const state = project.health?.state || "sin_datos";
+            const counts = project.counts || {};
+            const reasonText = project.health?.code
+              ? t(`projects.reason.${project.health.code}`, project.health.params || {})
+              : project.health?.reason || "";
             return (
-              <div key={project.id} className="pv-card" onClick={() => handleSelect(project.id)}>
+              <button
+                key={project.id}
+                type="button"
+                className="pv-card"
+                onClick={() => handleSelect(project.id)}
+                aria-label={`${project.name} — ${t(HEALTH_LABEL_KEY[state] || HEALTH_LABEL_KEY.sin_datos)}`}
+              >
                 <div className="pv-card-top">
                   <div>
                     <div className="pv-card-name">{project.name}</div>
                     <div className="pv-card-phase">{t("projects.card.phase", { phase: project.currentPhase, step: project.currentStep || project.status })}</div>
                   </div>
-                  <span className={`pv-pill pv-pill-${semaphore}`}>
+                  <span className={`pv-pill pv-pill-${state}`}>
                     <span className="pv-pill-dot" />
-                    {t(`projects.semaphore.${SEMAPHORE_KEY[semaphore]}`)}
+                    {t(HEALTH_LABEL_KEY[state] || HEALTH_LABEL_KEY.sin_datos)}
                   </span>
                 </div>
+                <div className="pv-card-reason">{reasonText}</div>
                 <div className="pv-card-stats">
                   <div className="pv-stat">
-                    <span className="pv-stat-value">{(gapsByProject[project.id] || []).length}</span>
-                    <span className="pv-stat-label">{t("projects.stats.gaps")}</span>
+                    <span className="pv-stat-value">{counts.acSinTest ?? 0}</span>
+                    <span className="pv-stat-label">{t("projects.stats.acNoTest")}</span>
                   </div>
                   <div className="pv-stat">
-                    <span className="pv-stat-value">{(brain.alerts || []).length}</span>
+                    <span className="pv-stat-value">{counts.alerts ?? 0}</span>
                     <span className="pv-stat-label">{t("projects.stats.alerts")}</span>
                   </div>
                   <div className="pv-stat">
-                    <span className="pv-stat-value">{(brain.decisionLog || []).length}</span>
+                    <span className="pv-stat-value">{counts.decisions ?? 0}</span>
                     <span className="pv-stat-label">{t("projects.stats.decisions")}</span>
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
           <button className="pv-card pv-card-new" onClick={() => setShowNewProjectModal(true)}>
