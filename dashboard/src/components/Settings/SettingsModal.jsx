@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "../Modal/Modal.jsx";
 import "./settings.css";
@@ -29,7 +29,55 @@ export function applyStoredAppearance() {
   }
 }
 
-export default function SettingsModal({ open, onClose }) {
+// HU-AUD-008 AC-008-3: el usuario ve si los datos son persistentes.
+// vercel-kv = persistente; filesystem = local y efímero en despliegues; error = no sabemos.
+function StorageRow({ baseUrl }) {
+  const { t } = useTranslation();
+  const [state, setState] = useState({ phase: "loading", backend: null });
+
+  useEffect(() => {
+    if (!baseUrl) {
+      setState({ phase: "error", backend: null });
+      return;
+    }
+    let cancelled = false;
+    fetch(`${baseUrl}/health`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => {
+        if (!cancelled) setState({ phase: "ok", backend: data.storage || null });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ phase: "error", backend: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [baseUrl]);
+
+  let tone = "gray";
+  let text = t("settings.storage.unknown");
+  if (state.phase === "ok" && state.backend === "vercel-kv") {
+    tone = "green";
+    text = t("settings.storage.persistent");
+  } else if (state.phase === "ok" && state.backend === "filesystem") {
+    tone = "amber";
+    text = t("settings.storage.ephemeral");
+  } else if (state.phase === "loading") {
+    text = t("settings.storage.loading");
+  }
+
+  return (
+    <div className="settings-field">
+      <label className="settings-field-label">{t("settings.storage.label")}</label>
+      <div className={`settings-storage settings-storage-${tone}`} role="status">
+        <span className="settings-storage-dot" aria-hidden="true" />
+        {text}
+      </div>
+    </div>
+  );
+}
+
+export default function SettingsModal({ open, onClose, baseUrl }) {
   const { t } = useTranslation();
   const [theme, setTheme] = useState(localStorage.getItem(THEME_KEY) || "auto");
   const [accent, setAccent] = useState(localStorage.getItem(ACCENT_KEY) || ACCENT_OPTIONS[0].hsl);
@@ -116,6 +164,7 @@ export default function SettingsModal({ open, onClose }) {
             />
           ))}
         </div>
+        <StorageRow baseUrl={baseUrl} />
         <div className="settings-field-hint">
           {t("settings.hint")}
         </div>

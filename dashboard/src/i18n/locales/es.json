@@ -57,7 +57,12 @@
     "lifecycle": "Ciclo de vida",
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
-    "menuTitle": "Menú"
+    "menuTitle": "Menú",
+    "status": {
+      "ok": "Operativo",
+      "http": "Caído — /health respondió {{status}}",
+      "unreachable": "Caído — el backend no responde"
+    }
   },
   "projects": {
     "modal": {
@@ -104,9 +109,11 @@
     "reason": {
       "no_repos": "Sin repositorios conectados",
       "reconciliation_pending": "Reconciliación pendiente",
-      "ac_sin_test": "{{count}} de {{total}} AC sin test enlazado",
       "ac_trazado": "Tests enlazados — sin resultado de CI",
-      "ac_no_cumple": "{{count}} AC no cumplen"
+      "ac_no_cumple_one": "{{count}} AC no cumple",
+      "ac_no_cumple_other": "{{count}} AC no cumplen",
+      "ac_sin_test_one": "{{count}} de {{total}} AC sin test enlazado",
+      "ac_sin_test_other": "{{count}} de {{total}} AC sin test enlazado"
     },
     "status": {
       "active": "Activo",
@@ -134,7 +141,14 @@
       "purple": "Púrpura",
       "orange": "Naranja"
     },
-    "hint": "Se guarda por usuario — la próxima vez que abras la app, arranca con esta config."
+    "hint": "Se guarda por usuario — la próxima vez que abras la app, arranca con esta config.",
+    "storage": {
+      "label": "Almacenamiento de datos",
+      "persistent": "Persistente (Vercel KV)",
+      "ephemeral": "Local del servidor: los datos pueden perderse al redesplegar",
+      "loading": "Comprobando…",
+      "unknown": "No disponible: no se pudo consultar el backend"
+    }
   },
   "integrations": {
     "title": "Integraciones",
@@ -260,6 +274,13 @@
       "loadSession": "No se pudo cargar esa conversación.",
       "endSession": "Error al terminar la sesión.",
       "sendMessage": "Error al enviar el mensaje a Jarvis."
+    },
+    "approvals": {
+      "title": "Aprobaciones pendientes",
+      "empty": "Nada pendiente de tu aprobación.",
+      "loadError": "No se pudieron cargar las aprobaciones.",
+      "approve": "Aprobar",
+      "reject": "Rechazar"
     }
   },
   "analytics": {

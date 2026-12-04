@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ApiClient from "../../api-client.js";
 import { AlertIcon } from "../icons.jsx";
@@ -78,12 +78,95 @@ function useSystemRailData(api) {
   return { gapsTotal, alerts, usageToday };
 }
 
+// HU-AUD-003: acciones que Jarvis propone y que esperan aprobación humana.
+// El backend decide la ejecución; aquí solo se listan y se aprueban/rechazan.
+function useApprovals(api) {
+  const [pending, setPending] = useState([]);
+  const [busyId, setBusyId] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+
+  const reload = useCallback(() => {
+    if (!api) return Promise.resolve();
+    return api
+      .getApprovals("pending")
+      .then((items) => {
+        setPending(items || []);
+        setLoadError(false);
+      })
+      .catch(() => setLoadError(true));
+  }, [api]);
+
+  useEffect(() => {
+    reload();
+    const interval = setInterval(reload, 30000);
+    return () => clearInterval(interval);
+  }, [reload]);
+
+  const resolve = useCallback(
+    async (id, action) => {
+      setBusyId(id);
+      try {
+        if (action === "approve") await api.approveAction(id);
+        else await api.rejectAction(id);
+      } catch {
+        // El 409 (ya resuelta por otra sesión) se refleja al recargar.
+      }
+      setBusyId(null);
+      await reload();
+    },
+    [api, reload]
+  );
+
+  return { pending, busyId, loadError, resolve };
+}
+
+function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }) {
+  const { t } = useTranslation();
+  const { pending, busyId, loadError, resolve } = useApprovals(api);
+  if (hideWhenEmpty && pending.length === 0) return null;
+  return (
+    <div className={`${className} rail-approvals`}>
+      <div className="rail-group-label">{t("chat.approvals.title")}</div>
+      {loadError && <div className="rail-alert-text">{t("chat.approvals.loadError")}</div>}
+      {!loadError && pending.length === 0 && (
+        <div className="rail-alert-text">{t("chat.approvals.empty")}</div>
+      )}
+      <ul className="rail-approval-list">
+        {pending.map((item) => (
+          <li key={item.id} className="rail-approval-item">
+            <div className="rail-approval-summary">{item.summary}</div>
+            <div className="rail-approval-actions">
+              <button
+                type="button"
+                className="btn-accent rail-approval-btn"
+                disabled={busyId === item.id}
+                onClick={() => resolve(item.id, "approve")}
+              >
+                {t("chat.approvals.approve")}
+              </button>
+              <button
+                type="button"
+                className="btn-cancel rail-approval-btn"
+                disabled={busyId === item.id}
+                onClick={() => resolve(item.id, "reject")}
+              >
+                {t("chat.approvals.reject")}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function StatusRail({ api, purpose, turnCount, tokenCount }) {
   const { t } = useTranslation();
   const { gapsTotal, alerts, usageToday } = useSystemRailData(api);
   const usageTodayTokens = usageToday ? (usageToday.input_tokens || 0) + (usageToday.output_tokens || 0) : 0;
   return (
     <aside className="chat-status-rail">
+      <ApprovalsGroup api={api} />
       <div className="rail-group session">
         <div className="rail-group-label">{t("chat.rail.session")}</div>
         <div className="rail-group-sub">{purpose}</div>
@@ -370,6 +453,8 @@ export default function ChatPanel({ api: apiProp, projects = [] } = {}) {
               : t("chat.emptyState.needPurpose")}
           </div>
         </div>
+        {/* Las aprobaciones viven fuera de la sesión: se ven aunque no haya conversación activa. */}
+        <ApprovalsGroup api={apiRef.current} hideWhenEmpty className="chat-approvals-band" />
         {error && <div className="flag">{AlertIcon} {error}</div>}
         {projects.length > 0 && (
           <div className="chat-project-picker">

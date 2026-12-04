@@ -57,7 +57,12 @@
     "lifecycle": "Lifecycle",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "menuTitle": "Menu"
+    "menuTitle": "Menu",
+    "status": {
+      "ok": "Operational",
+      "http": "Down — /health returned {{status}}",
+      "unreachable": "Down — backend not responding"
+    }
   },
   "projects": {
     "modal": {
@@ -104,9 +109,11 @@
     "reason": {
       "no_repos": "No repositories connected",
       "reconciliation_pending": "Reconciliation pending",
-      "ac_sin_test": "{{count}} of {{total}} ACs without a linked test",
       "ac_trazado": "Tests linked — no CI result",
-      "ac_no_cumple": "{{count}} ACs not met"
+      "ac_no_cumple_one": "{{count}} AC not met",
+      "ac_no_cumple_other": "{{count}} ACs not met",
+      "ac_sin_test_one": "{{count}} of {{total}} AC without a linked test",
+      "ac_sin_test_other": "{{count}} of {{total}} ACs without a linked test"
     },
     "status": {
       "active": "Active",
@@ -134,7 +141,14 @@
       "purple": "Purple",
       "orange": "Orange"
     },
-    "hint": "Saved per user — next time you open the app, it starts with this config."
+    "hint": "Saved per user — next time you open the app, it starts with this config.",
+    "storage": {
+      "label": "Data storage",
+      "persistent": "Persistent (Vercel KV)",
+      "ephemeral": "Server-local: data may be lost on redeploy",
+      "loading": "Checking…",
+      "unknown": "Unavailable: the backend could not be reached"
+    }
   },
   "integrations": {
     "title": "Integrations",
@@ -260,6 +274,13 @@
       "loadSession": "Could not load that conversation.",
       "endSession": "Error ending the session.",
       "sendMessage": "Error sending the message to Jarvis."
+    },
+    "approvals": {
+      "title": "Pending approvals",
+      "empty": "Nothing waiting for your approval.",
+      "loadError": "Could not load approvals.",
+      "approve": "Approve",
+      "reject": "Reject"
     }
   },
   "analytics": {

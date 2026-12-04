@@ -923,3 +923,13 @@
   font-size: 12px;
   padding: 2px var(--space-2x);
 }
+
+/* HU-AUD-003 · panel de aprobaciones en el rail del chat.
+   Targets táctiles ≥44px (CLAUDE.md, restraint pass). */
+.rail-approval-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rail-approval-item { display: grid; gap: 8px; }
+.rail-approval-summary { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.rail-approval-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rail-approval-btn { min-height: 44px; min-width: 44px; padding: 0 14px; }
+.rail-approval-btn:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
+.chat-approvals-band { padding: 12px 16px; border-top: 1px solid hsl(var(--border)); display: grid; gap: 8px; }
