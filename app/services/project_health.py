@@ -52,23 +52,33 @@ def summarize_counts(project: dict[str, Any]) -> dict[str, int]:
     return counts
 
 
-def compute_health(project: dict[str, Any]) -> dict[str, str]:
-    """Devuelve {"state": ..., "reason": ...}. Nunca lanza por datos corruptos."""
+def compute_health(project: dict[str, Any]) -> dict[str, Any]:
+    """Devuelve {"state", "code", "params", "reason"}. `code` y `params` son para
+    que el frontend traduzca; `reason` es el texto en español (logs, Jarvis).
+    Nunca lanza por datos corruptos."""
     counts = summarize_counts(project)
     total = counts["acTotal"]
 
     if counts["acNoCumple"] > 0:
-        return {"state": HealthState.INCUMPLE, "reason": f"{counts['acNoCumple']} AC no cumplen"}
+        n = counts["acNoCumple"]
+        return _h(HealthState.INCUMPLE, "ac_no_cumple", {"count": n}, f"{n} AC no cumplen")
 
     if total == 0:
         if not project.get("repositories"):
-            return {"state": HealthState.SIN_DATOS, "reason": "Sin repositorios conectados"}
-        return {"state": HealthState.SIN_DATOS, "reason": "Reconciliación pendiente"}
+            return _h(HealthState.SIN_DATOS, "no_repos", {}, "Sin repositorios conectados")
+        return _h(HealthState.SIN_DATOS, "reconciliation_pending", {}, "Reconciliación pendiente")
 
     if counts["acSinTest"] > 0:
-        return {
-            "state": HealthState.SIN_EVIDENCIA,
-            "reason": f"{counts['acSinTest']} de {total} AC sin test enlazado",
-        }
+        n = counts["acSinTest"]
+        return _h(
+            HealthState.SIN_EVIDENCIA,
+            "ac_sin_test",
+            {"count": n, "total": total},
+            f"{n} de {total} AC sin test enlazado",
+        )
 
-    return {"state": HealthState.TRAZADO, "reason": "Tests enlazados — sin resultado de CI"}
+    return _h(HealthState.TRAZADO, "ac_trazado", {}, "Tests enlazados — sin resultado de CI")
+
+
+def _h(state: str, code: str, params: dict[str, Any], reason: str) -> dict[str, Any]:
+    return {"state": state, "code": code, "params": params, "reason": reason}
