@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatDateTime, phaseSummary, phaseTitle } from "../../i18n/domain.js";
 import Modal from "../Modal/Modal.jsx";
 import DestructiveActionModal from "../Modal/DestructiveActionModal.jsx";
 import { AlertIcon, CheckIcon } from "../icons.jsx";
@@ -151,8 +152,8 @@ function FasesYAgentesSection({ api, project, phases }) {
     <div key={phase.id} className={`phase-nav-item ${phase.id === project.currentPhase ? "active" : ""}`}>
       <div className="phase-nav-number">{phase.id}</div>
       <div className="phase-nav-content">
-        <div className="phase-nav-title">{phase.title}</div>
-        <div className="phase-nav-desc">{Array.isArray(phase.outputs) ? phase.outputs[0] : ""}</div>
+        <div className="phase-nav-title">{phaseTitle(t, phase)}</div>
+        <div className="phase-nav-desc">{phaseSummary(t, phase)}</div>
       </div>
       <div className="phase-nav-agents">
         {phase.agents.length === 0 ? (
@@ -230,7 +231,7 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
               </div>
               {gap.acceptanceCriterion && <div className="recon-ac-text">{gap.acceptanceCriterion}</div>}
               {gap.reason && <div className="recon-ac-text recon-ac-reason">{gap.reason}</div>}
-              {gap.testRef && <div className="pd-meta">Test: {gap.testRef}</div>}
+              {gap.testRef && <div className="pd-meta">{t("projectDetail.recon.testRef", { ref: gap.testRef })}</div>}
               {/* BUG-019 fix (2026-08-21): la acción real que resuelve este estado, no solo el estado. */}
               {gap.helpText && <div className="recon-help-text">{AlertIcon} {gap.helpText}</div>}
             </div>
@@ -248,7 +249,7 @@ function ProjectBrainSection({ api, project, onProjectUpdated }) {
   return (
     <div>
       <div className="pd-subsection">
-        <h3>Decision Log ({brain.decisionLog.length})</h3>
+        <h3>{t("projectDetail.brain.decisionLog", { count: brain.decisionLog.length })}</h3>
         {brain.decisionLog.length === 0 ? (
           <div className="empty-state">{t("projectDetail.brain.noDecisions")}</div>
         ) : (
@@ -266,7 +267,7 @@ function ProjectBrainSection({ api, project, onProjectUpdated }) {
       </div>
 
       <div className="pd-subsection">
-        <h3>Alerts ({brain.alerts.length})</h3>
+        <h3>{t("projectDetail.brain.alerts", { count: brain.alerts.length })}</h3>
         {brain.alerts.length === 0 ? (
           <div className="empty-state">{t("projectDetail.brain.noAlerts")}</div>
         ) : (
@@ -598,7 +599,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
   return (
     <div className="pd-subsection">
       <div className="pd-subsection-header">
-        <h3>Repositorios ({repositories.length})</h3>
+        <h3>{t("projectDetail.repos.title", { count: repositories.length })}</h3>
         <button className="btn-primary" onClick={handleOpenForm}>
           {REPO_ICON}
           {t("projectDetail.repos.addRepo")}
@@ -642,7 +643,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
               <div className="pd-branches-add-row">
                 <input
                   type="text"
-                  placeholder="+ rama a monitorear"
+                  placeholder={t("projectDetail.repos.addBranchPlaceholder")}
                   value={branchDrafts[repo.id] || ""}
                   onChange={(e) => setBranchDrafts((prev) => ({ ...prev, [repo.id]: e.target.value }))}
                   onKeyDown={(e) => {
@@ -664,7 +665,7 @@ function RepositoriosSection({ api, project, onProjectUpdated }) {
                     nunca fabricados en el front) */}
                 {repo.syncStatus === "error" ? (
                   <span className="pd-sync-status-row">
-                    <span className="recon-status-pill recon-status-red">{AlertIcon} Error de sincronización</span>
+                    <span className="recon-status-pill recon-status-red">{AlertIcon} {t("projectDetail.repos.syncError")}</span>
                     {repo.lastError && <span className="pd-sync-error-detail">{repo.lastError}</span>}
                     <button
                       type="button"
@@ -788,7 +789,7 @@ function BasecampSprintCard({ api, project }) {
   }, [api, project.id]);
 
   if (sprintError) {
-    return <div className="pd-meta">Sprint (todolist, legacy): {sprintError}</div>;
+    return <div className="pd-meta">{t("projectDetail.basecamp.sprintLegacyError", { error: sprintError })}</div>;
   }
   if (!sprint) return null;
 
@@ -839,7 +840,7 @@ function BasecampMirrorCard({ api, project }) {
     <div className="basecamp-mirror-card" style={{ marginTop: 12 }}>
       <div className="basecamp-mirror-header">
         <strong>{mirror.name || project.name}</strong>
-        {mirror.lastSyncAt && <span className="pd-meta">Última sync: {new Date(mirror.lastSyncAt).toLocaleString("es")}</span>}
+        {mirror.lastSyncAt && <span className="pd-meta">{t("projectDetail.basecamp.lastSync", { when: formatDateTime(mirror.lastSyncAt) })}</span>}
       </div>
       {mirror.description && <p className="pd-meta">{mirror.description}</p>}
       {mirror.cardTables.length === 0 ? (
@@ -939,7 +940,7 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
         <label className="field-label">{t("projectDetail.basecamp.authProfile")}</label>
         {authProfiles === null && <div className="loading">{t("projectDetail.loadingAuthProfiles")}</div>}
         {authProfiles && authProfiles.length === 0 && (
-          <div className="flag">{AlertIcon} No hay ningún Auth Profile de Basecamp conectado todavía.</div>
+          <div className="flag">{AlertIcon} {t("projectDetail.basecamp.noAuthProfile")}</div>
         )}
         {authProfiles && authProfiles.length > 0 && (
           <select className="field-select" value={authProfileId} onChange={(e) => setAuthProfileId(e.target.value)}>
@@ -978,14 +979,14 @@ function BasecampLinkForm({ api, project, onLinked, onCancel }) {
           )}
           {cardTables && cardTables.length > 0 && (
             <div className="basecamp-card-table-picker">
-              {cardTables.map((t) => (
-                <label key={t.id} className="basecamp-card-table-option">
+              {cardTables.map((table) => (
+                <label key={table.id} className="basecamp-card-table-option">
                   <input
                     type="checkbox"
-                    checked={selectedCardTableIds.includes(t.id)}
-                    onChange={() => toggleCardTable(t.id)}
+                    checked={selectedCardTableIds.includes(table.id)}
+                    onChange={() => toggleCardTable(table.id)}
                   />
-                  {t.title}
+                  {table.title}
                 </label>
               ))}
             </div>

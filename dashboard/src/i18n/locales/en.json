@@ -39,7 +39,8 @@
       "invalidEmail": "Enter a valid email address.",
       "passwordTooShort": "Password must be at least 8 characters.",
       "nameRequired": "Enter your name."
-    }
+    },
+    "googleAuthFailed": "Could not sign in with Google"
   },
   "sidebar": {
     "brandName": "Mar en internet",
@@ -288,7 +289,14 @@
       "agentOutput": "Approved. {{agent}} replied: {{output}}",
       "agentNotRun": "Approved, but {{agent}} did not run: {{reason}}",
       "done": "Approved and run.",
-      "alreadyResolved": "Already resolved."
+      "alreadyResolved": "Already resolved.",
+      "recentTitle": "Recently resolved",
+      "viewHistory": "View history",
+      "historyTitle": "Approval history",
+      "historyLoading": "Loading history...",
+      "historyEmpty": "No approvals have been resolved yet.",
+      "resolvedMeta": "{{when}} · by {{who}}",
+      "byApiKey": "App API Key (no user)"
     }
   },
   "analytics": {
@@ -326,7 +334,10 @@
       "qualityOverTime": "Quality over time by agent (4 dimensions, HU-008)",
       "noEvaluations": "No evaluations recorded yet.",
       "evaluationsCount": "{{count}} evaluations",
-      "viewLatestEvaluation": "view most recent raw evaluation"
+      "viewLatestEvaluation": "view most recent raw evaluation",
+      "scopeGlobal": "Global (all projects)",
+      "scopeProjectCount": "This project ({{count}})",
+      "scopeProjectNoData": "This project (no data)"
     },
     "p2": {
       "title": "P2 — Context and trend",
@@ -365,7 +376,8 @@
       "noOutputsProject": "No outputs recorded yet for this project.",
       "systemHealth": "System health",
       "allProjects": "All projects",
-      "exploreAgentQuality": "Explore agent quality"
+      "exploreAgentQuality": "Explore agent quality",
+      "sprintNotLinked": "this project has no Basecamp linked"
     },
     "projectStatus": {
       "active": "In progress",
@@ -386,6 +398,12 @@
     "avatars": {
       "noAgentsYet": "No agents invoked yet for this project.",
       "noPhotoYet": "No real photo yet: {{agents}} — color placeholder in the meantime."
+    },
+    "dimensionDescriptions": {
+      "eficiencia": "Response density vs. requested steps (length/characters-per-step heuristic).",
+      "acertividad": "Correctness and relevance — scored by a separate judging call to Claude.",
+      "formato": "Meets the output format contract expected for that agent (per-agent-type heuristic).",
+      "calidad": "Per-agent weighted rubric (AgentEvaluator) — combines several criteria into one score."
     }
   },
   "lifecycle": {
@@ -439,7 +457,8 @@
   "destructive": {
     "failed": "The action could not be completed.",
     "typeToConfirm": "Type \"{{phrase}}\" ({{label}}) to confirm",
-    "working": "Working..."
+    "working": "Working...",
+    "cannotUndo": "{{label}} — this action cannot be undone."
   },
   "projectDetail": {
     "sections": {
@@ -469,11 +488,14 @@
       "title": "Reconciliation",
       "running": "Reconciling...",
       "run": "Reconcile now",
-      "empty": "No reconciliation results yet. Run \"Reconcile now\"."
+      "empty": "No reconciliation results yet. Run \"Reconcile now\".",
+      "testRef": "Test: {{ref}}"
     },
     "brain": {
       "noDecisions": "No decisions recorded yet.",
-      "noAlerts": "No open alerts."
+      "noAlerts": "No open alerts.",
+      "decisionLog": "Decision log ({{count}})",
+      "alerts": "Alerts ({{count}})"
     },
     "repos": {
       "selectEnv": "Select an environment (prod or develop).",
@@ -503,7 +525,10 @@
       "retry": "Retry",
       "notSyncedYet": "Not synced yet",
       "emptyTitle": "No repository connected",
-      "emptyBody": "Reconciliation can't verify code without at least one repository."
+      "emptyBody": "Reconciliation can't verify code without at least one repository.",
+      "title": "Repositories ({{count}})",
+      "syncError": "Sync error",
+      "addBranchPlaceholder": "+ branch to monitor"
     },
     "loadingAuthProfiles": "Loading Auth Profiles...",
     "timeline": {
@@ -527,7 +552,10 @@
       "unlink": "Unlink",
       "notLinked": "No Basecamp linked",
       "notLinkedBody": "Without it, the real project mirror and its Card Tables can't be shown.",
-      "integrate": "Connect Basecamp"
+      "integrate": "Connect Basecamp",
+      "sprintLegacyError": "Sprint (to-do list, legacy): {{error}}",
+      "lastSync": "Last sync: {{when}}",
+      "noAuthProfile": "No Basecamp Auth Profile connected yet."
     },
     "archive": {
       "button": "Archive project",
@@ -537,5 +565,41 @@
       "body": "You are about to archive {{name}} and remove it from the Projects view. No data is deleted: it stays archived and can be restored. Its linked repositories and Basecamp stop syncing while it is archived.",
       "band": "Archiving {{name}} removes it from the Projects view. It can be restored later; no data is deleted."
     }
+  },
+  "phases": {
+    "planning": {
+      "title": "Planning & Scheduler",
+      "summary": "Scope backlog + progress baseline"
+    },
+    "backend": {
+      "title": "Backend Development + API Documentation",
+      "summary": "Validated implementation"
+    },
+    "frontend": {
+      "title": "Web or App Frontend (UI Integration)",
+      "summary": "Working frontend (web or app)"
+    },
+    "integration_quality": {
+      "title": "Integration & Quality (Sonar + MCP Integration + Videos)",
+      "summary": "Sonar quality gate"
+    },
+    "deploy": {
+      "title": "CI/CD Deployment (Containers or Apps)",
+      "summary": "Service deployed or app published to stores"
+    }
+  },
+  "steps": {
+    "iniciando": "starting",
+    "lock_scope": "Scope lock + baseline",
+    "milestones": "Milestones (client-facing)",
+    "dod": "Definition of Done",
+    "estimation": "Estimation",
+    "reconciliation": "Scope ↔ capacity ↔ date reconciliation",
+    "timeline": "Timeline",
+    "transversales": "Cross-cutting concerns"
+  },
+  "app": {
+    "loading": "Loading...",
+    "needsApiKey": "{{message}} — if you signed in with email and password, you still need your App API Key for the rest of the app (use the advanced option)."
   }
 }

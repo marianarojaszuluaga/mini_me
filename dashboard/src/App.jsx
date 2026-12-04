@@ -13,6 +13,7 @@ import ApiClient from "./api-client.js";
 import AppShell from "./components/AppShell.jsx";
 import Landing from "./pages/Landing.jsx";
 import { applyStoredAppearance } from "./components/Settings/SettingsModal.jsx";
+import i18n from "./i18n/index.js";
 
 const STORAGE_KEY = "ORQ_APP_KEY";
 
@@ -44,7 +45,7 @@ export default function App() {
         // shared APP_API_KEYS token, so a JWT-only login surfaces here as a
         // 401/403 on this initial load rather than silently half-working.
         setLoginError(
-          `${error.message} — si iniciaste sesión con email/contraseña, todavía necesitás tu App API Key para el resto de la app (usá la opción avanzada).`
+          i18n.t("app.needsApiKey", { message: error.message })
         );
         setAuthenticated(false);
         localStorage.removeItem(STORAGE_KEY);
@@ -78,7 +79,7 @@ export default function App() {
   }
 
   if (loading) {
-    return <div className="loading">Cargando...</div>;
+    return <div className="loading">{i18n.t("app.loading")}</div>;
   }
 
   return <AppShell api={api} agents={agents} phases={phases} onLogout={logout} />;

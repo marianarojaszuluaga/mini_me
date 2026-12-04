@@ -78,7 +78,7 @@ export default function DestructiveActionModal({
       </div>
       <div className="modal-note">
         {ALERT_ICON}
-        {bandText || `${confirmLabel} — esta acción no se puede deshacer.`}
+        {bandText || t("destructive.cannotUndo", { label: confirmLabel })}
       </div>
       {error && <div className="flag">{ALERT_ICON} {error}</div>}
       <div className="modal-actions">

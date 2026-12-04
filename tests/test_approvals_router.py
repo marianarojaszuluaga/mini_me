@@ -89,3 +89,40 @@ def test_reject_por_api(client):
 
 def test_sin_auth_responde_401(client):
     assert client.get("/approvals").status_code == 401
+
+
+# --- Historial de aprobaciones (backlog de la revisión de Vale, punto 4) ---
+
+API = {"Authorization": "Bearer test-api-key"}
+
+
+def test_historial_resolved_mas_reciente_primero_con_quien_resolvio(client, test_executor):
+    primero = approvals.create_pending("router_test", {"tag": "a"}, "primero")
+    segundo = approvals.create_pending("router_test", {"tag": "b"}, "segundo")
+    abierta = approvals.create_pending("router_test", {"tag": "c"}, "sigue pendiente")
+
+    assert client.post(f"/approvals/{primero['id']}/approve", headers=API).status_code == 200
+    assert client.post(f"/approvals/{segundo['id']}/reject", headers=API).status_code == 200
+
+    resp = client.get("/approvals?status=resolved", headers=API)
+    assert resp.status_code == 200
+    ids = [item["id"] for item in resp.json()]
+    assert ids == [segundo["id"], primero["id"]]
+    assert abierta["id"] not in ids
+    assert all(item["resolvedBy"] == "app-api-key" for item in resp.json())
+
+
+def test_historial_respeta_limit(client, test_executor):
+    for tag in ("x", "y", "z"):
+        item = approvals.create_pending("router_test", {"tag": tag}, tag)
+        client.post(f"/approvals/{item['id']}/reject", headers=API)
+    resp = client.get("/approvals?status=resolved&limit=2", headers=API)
+    assert len(resp.json()) == 2
+
+
+def test_resuelta_por_usuario_registra_su_email(client, test_executor):
+    headers = _register(client, "pm@example.com")
+    item = approvals.create_pending("router_test", {"tag": "u"}, "de usuario")
+    resp = client.post(f"/approvals/{item['id']}/approve", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json()["resolvedBy"] == "pm@example.com"

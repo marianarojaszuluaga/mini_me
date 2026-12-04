@@ -193,3 +193,6 @@
   background: hsl(var(--bg-2));
   color: hsl(var(--text-2));
 }
+
+/* El diálogo recibe foco al abrir (useDialogFocus); sin anillo, porque no es un control. */
+.modal:focus { outline: none; }

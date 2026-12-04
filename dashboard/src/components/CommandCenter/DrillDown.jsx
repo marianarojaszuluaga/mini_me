@@ -1,4 +1,5 @@
 import React from "react";
+import useDialogFocus from "../Modal/useDialogFocus.js";
 import "./command-center.css";
 
 /**
@@ -20,21 +21,15 @@ import "./command-center.css";
  *     <ProjectDetailContent .../>
  *   </DrillDown>
  */
-export default function DrillDown({ open, onClose, children, label = "Detalle" }) {
+export default function DrillDown({ open, onClose, children, label }) {
+  const dialogRef = useDialogFocus(open, onClose);
   if (!open) return null;
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Escape") onClose?.();
-  };
-
   return (
-    <div
-      className="drilldown-backdrop"
-      onClick={onClose}
-      onKeyDown={handleKeyDown}
-      role="presentation"
-    >
+    <div className="drilldown-backdrop" onClick={onClose} role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="drilldown-content"
         role="dialog"
         aria-modal="true"

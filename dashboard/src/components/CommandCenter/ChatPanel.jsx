@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatNumber } from "../../i18n/domain.js";
 import ApiClient from "../../api-client.js";
 import { AlertIcon } from "../icons.jsx";
+import Modal from "../Modal/Modal.jsx";
 import "./command-center.css";
 
 // Same key App.jsx uses to persist the app API key (localStorage) — ChatPanel
@@ -102,19 +104,24 @@ function describeOutcome(t, item) {
   return { tone: "ok", text: t("chat.approvals.done") };
 }
 
+const RECENT_LIMIT = 3;
+const HISTORY_LIMIT = 50;
+
+// Pendientes + últimas resueltas, ambas leídas del backend: sobreviven a recargar la página.
 function useApprovals(api) {
   const { t } = useTranslation();
   const [pending, setPending] = useState([]);
   const [recent, setRecent] = useState([]);
+  const [notice, setNotice] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [loadError, setLoadError] = useState(false);
 
   const reload = useCallback(() => {
     if (!api) return Promise.resolve();
-    return api
-      .getApprovals("pending")
-      .then((items) => {
-        setPending(items || []);
+    return Promise.all([api.getApprovals("pending"), api.getApprovals("resolved", { limit: RECENT_LIMIT })])
+      .then(([open, resolved]) => {
+        setPending(open || []);
+        setRecent(resolved || []);
         setLoadError(false);
       })
       .catch(() => setLoadError(true));
@@ -129,31 +136,93 @@ function useApprovals(api) {
   const resolve = useCallback(
     async (id, action) => {
       setBusyId(id);
-      const summary = pending.find((item) => item.id === id)?.summary || id;
-      let outcome;
+      setNotice(null);
       try {
-        const item = action === "approve" ? await api.approveAction(id) : await api.rejectAction(id);
-        outcome = describeOutcome(t, item);
+        if (action === "approve") await api.approveAction(id);
+        else await api.rejectAction(id);
       } catch (err) {
-        outcome =
+        // El resultado normal (incluido "failed") llega en el historial; aquí solo lo que no queda registrado.
+        setNotice(
           err.status === 409
             ? { tone: "neutral", text: t("chat.approvals.alreadyResolved") }
-            : { tone: "error", text: t("chat.approvals.failed", { error: truncate(err.message) }) };
+            : { tone: "error", text: t("chat.approvals.failed", { error: truncate(err.message) }) }
+        );
       }
-      setRecent((list) => [{ id, summary, ...outcome }, ...list.filter((r) => r.id !== id)].slice(0, 3));
       setBusyId(null);
       await reload();
     },
-    [api, reload, pending, t]
+    [api, reload, t]
   );
 
-  return { pending, recent, busyId, loadError, resolve };
+  return { pending, recent, notice, busyId, loadError, resolve };
+}
+
+function ApprovalResult({ item, showMeta = false }) {
+  const { t, i18n } = useTranslation();
+  const outcome = describeOutcome(t, item);
+  return (
+    <li className={`rail-approval-result rail-approval-result-${outcome.tone}`}>
+      <div className="rail-approval-summary">{item.summary}</div>
+      <div className="rail-approval-outcome">{outcome.text}</div>
+      {showMeta && (
+        <div className="rail-approval-meta">
+          {t("chat.approvals.resolvedMeta", {
+            when: item.resolvedAt ? new Date(item.resolvedAt).toLocaleString(i18n.language) : "—",
+            who: item.resolvedBy === "app-api-key" ? t("chat.approvals.byApiKey") : item.resolvedBy || "—",
+          })}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function ApprovalsHistoryModal({ api, open, onClose }) {
+  const { t } = useTranslation();
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!open || !api) return;
+    setItems(null);
+    setError(false);
+    api
+      .getApprovals("resolved", { limit: HISTORY_LIMIT })
+      .then((list) => setItems(list || []))
+      .catch(() => setError(true));
+  }, [api, open]);
+
+  return (
+    <Modal open={open} onClose={onClose} title={t("chat.approvals.historyTitle")}>
+      {error && <div className="flag">{AlertIcon} {t("chat.approvals.loadError")}</div>}
+      {!error && items === null && <div className="loading">{t("chat.approvals.historyLoading")}</div>}
+      {!error && items?.length === 0 && <div className="rail-alert-text">{t("chat.approvals.historyEmpty")}</div>}
+      {items?.length > 0 && (
+        <ul className="rail-approval-results approvals-history-list">
+          {items.map((item) => (
+            <ApprovalResult key={item.id} item={item} showMeta />
+          ))}
+        </ul>
+      )}
+    </Modal>
+  );
 }
 
 function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }) {
   const { t } = useTranslation();
-  const { pending, recent, busyId, loadError, resolve } = useApprovals(api);
-  if (hideWhenEmpty && pending.length === 0 && recent.length === 0) return null;
+  const { pending, recent, notice, busyId, loadError, resolve } = useApprovals(api);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // Antes de iniciar sesión: si no hay nada pendiente, solo queda el acceso al historial.
+  if (hideWhenEmpty && pending.length === 0 && !notice) {
+    if (recent.length === 0) return null;
+    return (
+      <div className={`${className} rail-approvals rail-approvals-compact`}>
+        <button type="button" className="btn-cancel rail-approval-btn rail-approval-history-btn" onClick={() => setHistoryOpen(true)}>
+          {t("chat.approvals.viewHistory")}
+        </button>
+        <ApprovalsHistoryModal api={api} open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      </div>
+    );
+  }
   return (
     <div className={`${className} rail-approvals`}>
       <div className="rail-group-label">{t("chat.approvals.title")}</div>
@@ -186,14 +255,23 @@ function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }
           </li>
         ))}
       </ul>
-      <ul className="rail-approval-results" aria-live="polite">
-        {recent.map((r) => (
-          <li key={r.id} className={`rail-approval-result rail-approval-result-${r.tone}`}>
-            <div className="rail-approval-summary">{r.summary}</div>
-            <div className="rail-approval-outcome">{r.text}</div>
-          </li>
-        ))}
-      </ul>
+      <div aria-live="polite">
+        {notice && <div className={`rail-approval-result rail-approval-result-${notice.tone} rail-approval-notice`}>{notice.text}</div>}
+      </div>
+      {recent.length > 0 && (
+        <>
+          <div className="rail-section-label rail-approval-recent-label">{t("chat.approvals.recentTitle")}</div>
+          <ul className="rail-approval-results">
+            {recent.map((item) => (
+              <ApprovalResult key={item.id} item={item} />
+            ))}
+          </ul>
+          <button type="button" className="btn-cancel rail-approval-btn rail-approval-history-btn" onClick={() => setHistoryOpen(true)}>
+            {t("chat.approvals.viewHistory")}
+          </button>
+        </>
+      )}
+      <ApprovalsHistoryModal api={api} open={historyOpen} onClose={() => setHistoryOpen(false)} />
     </div>
   );
 }
@@ -214,7 +292,7 @@ function StatusRail({ api, purpose, turnCount, tokenCount }) {
             <div className="rail-metric-label">{t("chat.rail.turns")}</div>
           </div>
           <div className="rail-card">
-            <div className="rail-metric-value">{tokenCount > 0 ? tokenCount.toLocaleString("es") : "0"}</div>
+            <div className="rail-metric-value">{formatNumber(tokenCount)}</div>
             <div className="rail-metric-label">{t("chat.rail.tokensUsed")}</div>
           </div>
         </div>
@@ -224,7 +302,7 @@ function StatusRail({ api, purpose, turnCount, tokenCount }) {
         <div className="rail-metric-grid" style={{ marginBottom: 14 }}>
           <div className="rail-card">
             <div className={`rail-metric-value${usageToday ? "" : " rail-metric-empty"}`}>
-              {usageToday ? usageTodayTokens.toLocaleString("es") : "—"}
+              {usageToday ? formatNumber(usageTodayTokens) : "—"}
             </div>
             <div className="rail-metric-label">{t("chat.rail.usageToday")}</div>
           </div>

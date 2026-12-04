@@ -29,14 +29,21 @@ def _visible(item: dict[str, Any], current_user: User | None) -> bool:
         return False
 
 
+def _actor(current_user: User | None) -> str:
+    """Quién resolvió. Con App API Key no hay persona identificable: se registra como tal."""
+    return current_user.email if current_user else "app-api-key"
+
+
 @router.get("/approvals")
 async def list_approvals(
-    status: str | None = Query(default=None),
+    status: str | None = Query(default=None, description="pending, approved, rejected, failed o resolved"),
     projectId: str | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=200),
     current_user: User | None = Depends(get_current_user_optional),
 ) -> list[dict[str, Any]]:
     items = approvals.list_all(status=status, project_id=projectId)
-    return [item for item in items if _visible(item, current_user)]
+    visible = [item for item in items if _visible(item, current_user)]
+    return visible[:limit] if limit else visible
 
 
 def _get_visible_or_404(approval_id: str, current_user: User | None) -> dict[str, Any]:
@@ -53,7 +60,7 @@ async def approve(
 ) -> dict[str, Any]:
     _get_visible_or_404(approval_id, current_user)
     try:
-        return await approvals.approve(approval_id)
+        return await approvals.approve(approval_id, resolved_by=_actor(current_user))
     except approvals.ApprovalError as error:
         raise HTTPException(status_code=404 if error.code == "not_found" else 409, detail=error.message) from error
 
@@ -65,6 +72,6 @@ async def reject(
 ) -> dict[str, Any]:
     _get_visible_or_404(approval_id, current_user)
     try:
-        return approvals.reject(approval_id)
+        return approvals.reject(approval_id, resolved_by=_actor(current_user))
     except approvals.ApprovalError as error:
         raise HTTPException(status_code=404 if error.code == "not_found" else 409, detail=error.message) from error

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { stepLabel } from "../../i18n/domain.js";
 import ProjectDetailDrillDown from "../ProjectDetail/ProjectDetailDrillDown.jsx";
 import Modal from "../Modal/Modal.jsx";
 import { AlertIcon } from "../icons.jsx";
@@ -215,7 +216,7 @@ export default function ProjectsView({ api, agents, phases, initialProjectId, on
                 <div className="pv-card-top">
                   <div>
                     <div className="pv-card-name">{project.name}</div>
-                    <div className="pv-card-phase">{t("projects.card.phase", { phase: project.currentPhase, step: project.currentStep || project.status })}</div>
+                    <div className="pv-card-phase">{t("projects.card.phase", { phase: project.currentPhase, step: stepLabel(t, project.currentStep) || t(`projects.status.${project.status}`, { defaultValue: project.status }) })}</div>
                   </div>
                   <span className={`pv-pill pv-pill-${state}`}>
                     <span className="pv-pill-dot" />

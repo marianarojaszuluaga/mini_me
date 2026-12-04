@@ -53,10 +53,14 @@ Capturas: `qa/audit-2026-11-25/phone-projects-after.png`, `phone-menu-after.png`
 ## 3. Bug previo encontrado durante la implementación
 `write_mar_memory` declaraba `type` `fact|preference` y `source` `jarvis_chat`, valores que `MarMemoryEntry` rechaza (`understanding|open_question|correction`, `chat|manual`). Toda escritura de memoria desde Jarvis fallaba. Corregido en T4 con enums y default `"chat"`; regresión en `tests/test_jarvis_tools.py`.
 
-## 4. Deuda abierta (no bloquea el merge)
+## 4. Deuda abierta
 
-1. **Aprobaciones sin dueño por usuario** (D-03): sin `projectId`, cualquier API key autenticada puede aprobar. Se cierra con cuenta única y roles (P1-1, P1-5).
-2. **Sin tests de frontend ni CI** (P1-10): toda la verificación del dashboard de este ciclo es manual con Playwright. El script no está en el repo.
-3. **Rastros sin traducir fuera del alcance**: `currentStep` ("iniciando") viene del backend en español; textos de otras vistas (Lifecycle, Analytics, Integraciones) no se auditaron.
-4. **Resultados de aprobaciones solo en la sesión del navegador**: el historial reciente se pierde al recargar. El backend guarda todo en la serie `approvals`; falta una vista de historial.
-5. **Épicas fuera de alcance** (03-gabi-plan §6): home "Hoy", miembros y roles, scheduler en cron, Work Item con conectores.
+Actualizado 2026-12-04 (segunda pasada):
+
+1. **Aprobaciones sin dueño por usuario** (D-03): sin `projectId`, cualquier credencial válida puede aprobar. Mitigado: cada aprobación registra ahora `resolvedBy` (email del usuario, o `app-api-key`). Se cierra con E-1 y E-3 del `backlog.md`.
+2. **Sin CI ni tests de frontend** (P1-10): pendiente de decisión, E-6 del backlog. Mitigado: `npm run check:i18n` corre antes de cada build.
+3. ~~Rastros sin traducir~~ **Resuelto:** Lifecycle, Analytics, Integraciones, fases y pasos del backend, fechas y números según idioma. Un guardián (`dashboard/scripts/check-i18n.mjs`, en `prebuild`) bloquea el build si falta una traducción. Queda E-7: mensajes de error del backend en español.
+4. ~~Historial de aprobaciones~~ **Resuelto:** `GET /approvals?status=resolved&limit=` (más reciente primero), últimas 3 en el panel del chat y modal "Ver historial" con fecha y quién resolvió.
+5. **Épicas**: E-1 a E-7 en `backlog.md`.
+
+Encontrado y corregido en la segunda pasada: `Modal` y `DrillDown` solo cerraban con Escape si el foco ya estaba dentro, y no movían el foco al abrirse (`useDialogFocus`).

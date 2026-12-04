@@ -23,3 +23,17 @@ restraint pass de `apple-design/references/restraint-and-antislop.md`: colores
 semánticos (no hex fijo), un solo acento, producto real mostrado (no
 placeholders abstractos), targets táctiles ≥44pt donde aplique, y
 `prefers-reduced-motion` respetado en cualquier animación nueva.
+
+## Traducciones (es/en): siempre al día
+
+Todo texto visible del dashboard pasa por `t()` con la clave en **ambos**
+`dashboard/src/i18n/locales/es.json` y `en.json`. No se escribe texto fijo en JSX
+ni en `title`/`placeholder`/`aria-label`/`alt`.
+- `npm run check:i18n` (también corre solo antes de `npm run build`) falla si falta
+  una clave en algún idioma, si un componente usa `t()` sin `useTranslation`, o si
+  hay texto escrito a mano. No lo saltes: agrega la traducción.
+- Datos que el backend manda en español (fases, pasos) se traducen por su `key`
+  con `dashboard/src/i18n/domain.js`; fechas y números con `formatDateTime` /
+  `formatNumber` (nunca `toLocaleString("es")` fijo).
+- Excepciones (marcas, términos técnicos): `ALLOWED_LITERALS` en
+  `dashboard/scripts/check-i18n.mjs`, o un comentario `i18n-ignore` en la línea.

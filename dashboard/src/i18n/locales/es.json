@@ -39,7 +39,8 @@
       "invalidEmail": "Ingresá un correo electrónico válido.",
       "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
       "nameRequired": "Ingresá tu nombre."
-    }
+    },
+    "googleAuthFailed": "No se pudo autenticar con Google"
   },
   "sidebar": {
     "brandName": "Mar en internet",
@@ -288,7 +289,14 @@
       "agentOutput": "Aprobada. {{agent}} respondió: {{output}}",
       "agentNotRun": "Aprobada, pero {{agent}} no se ejecutó: {{reason}}",
       "done": "Aprobada y ejecutada.",
-      "alreadyResolved": "Ya fue resuelta."
+      "alreadyResolved": "Ya fue resuelta.",
+      "recentTitle": "Resueltas recientemente",
+      "viewHistory": "Ver historial",
+      "historyTitle": "Historial de aprobaciones",
+      "historyLoading": "Cargando historial...",
+      "historyEmpty": "Todavía no se ha resuelto ninguna aprobación.",
+      "resolvedMeta": "{{when}} · por {{who}}",
+      "byApiKey": "App API Key (sin usuario)"
     }
   },
   "analytics": {
@@ -326,7 +334,10 @@
       "qualityOverTime": "Calidad en el tiempo por agente (4 dimensiones, HU-008)",
       "noEvaluations": "Sin evaluaciones registradas todavía.",
       "evaluationsCount": "{{count}} evaluaciones",
-      "viewLatestEvaluation": "ver evaluación cruda más reciente"
+      "viewLatestEvaluation": "ver evaluación cruda más reciente",
+      "scopeGlobal": "Global (todos los proyectos)",
+      "scopeProjectCount": "Este proyecto ({{count}})",
+      "scopeProjectNoData": "Este proyecto (sin datos)"
     },
     "p2": {
       "title": "P2 — Contexto y tendencia",
@@ -365,7 +376,8 @@
       "noOutputsProject": "Sin outputs registrados todavía para este proyecto.",
       "systemHealth": "Salud del sistema",
       "allProjects": "Todos los proyectos",
-      "exploreAgentQuality": "Explora la calidad de los agentes"
+      "exploreAgentQuality": "Explora la calidad de los agentes",
+      "sprintNotLinked": "este proyecto no tiene Basecamp vinculado"
     },
     "projectStatus": {
       "active": "En curso",
@@ -386,6 +398,12 @@
     "avatars": {
       "noAgentsYet": "Sin agentes invocados todavía para este proyecto.",
       "noPhotoYet": "Sin foto real todavía: {{agents}} — placeholder de color mientras tanto."
+    },
+    "dimensionDescriptions": {
+      "eficiencia": "Densidad de la respuesta vs. los pasos pedidos (heurística de longitud/caracteres por paso).",
+      "acertividad": "Corrección y relevancia — evaluada por una llamada de juicio separada a Claude.",
+      "formato": "Cumple el contrato de formato esperado para ese agente (heurística por tipo de agente).",
+      "calidad": "Rúbrica ponderada por agente (AgentEvaluator) — combina varios criterios en un solo score."
     }
   },
   "lifecycle": {
@@ -439,7 +457,8 @@
   "destructive": {
     "failed": "No se pudo completar la acción.",
     "typeToConfirm": "Escribe \"{{phrase}}\" ({{label}}) para confirmar",
-    "working": "Procesando..."
+    "working": "Procesando...",
+    "cannotUndo": "{{label}} — esta acción no se puede deshacer."
   },
   "projectDetail": {
     "sections": {
@@ -469,11 +488,14 @@
       "title": "Reconciliación",
       "running": "Reconciliando...",
       "run": "Reconciliar ahora",
-      "empty": "Sin resultados de reconciliación todavía. Corre \"Reconciliar ahora\"."
+      "empty": "Sin resultados de reconciliación todavía. Corre \"Reconciliar ahora\".",
+      "testRef": "Test: {{ref}}"
     },
     "brain": {
       "noDecisions": "Sin decisiones registradas todavía.",
-      "noAlerts": "Sin alertas abiertas."
+      "noAlerts": "Sin alertas abiertas.",
+      "decisionLog": "Registro de decisiones ({{count}})",
+      "alerts": "Alertas ({{count}})"
     },
     "repos": {
       "selectEnv": "Selecciona un environment (prod o develop).",
@@ -503,7 +525,10 @@
       "retry": "Reintentar",
       "notSyncedYet": "Sin sincronizar todavía",
       "emptyTitle": "Sin repositorio conectado",
-      "emptyBody": "La reconciliación no puede verificar código sin al menos un repo."
+      "emptyBody": "La reconciliación no puede verificar código sin al menos un repo.",
+      "title": "Repositorios ({{count}})",
+      "syncError": "Error de sincronización",
+      "addBranchPlaceholder": "+ rama a monitorear"
     },
     "loadingAuthProfiles": "Cargando Auth Profiles...",
     "timeline": {
@@ -527,7 +552,10 @@
       "unlink": "Desvincular",
       "notLinked": "Sin Basecamp vinculado",
       "notLinkedBody": "Sin esto no se puede mostrar el espejo real del proyecto ni sus Card Tables.",
-      "integrate": "Integrar Basecamp"
+      "integrate": "Integrar Basecamp",
+      "sprintLegacyError": "Sprint (todolist, legacy): {{error}}",
+      "lastSync": "Última sincronización: {{when}}",
+      "noAuthProfile": "No hay ningún Auth Profile de Basecamp conectado todavía."
     },
     "archive": {
       "button": "Archivar proyecto",
@@ -537,5 +565,41 @@
       "body": "Vas a archivar {{name}} y sacarlo de la vista de Proyectos. No se borran sus datos: queda archivado y se puede recuperar. Sus repositorios y Basecamp vinculados dejan de sincronizarse mientras esté archivado.",
       "band": "Archivar {{name}} lo saca de la vista de Proyectos. Puede recuperarse después; no borra datos."
     }
+  },
+  "phases": {
+    "planning": {
+      "title": "Planeación y Scheduler",
+      "summary": "Backlog del alcance + baseline de avance"
+    },
+    "backend": {
+      "title": "Backend Development + API Documentation",
+      "summary": "Implementación validada"
+    },
+    "frontend": {
+      "title": "Frontend Web o App (Integración UI)",
+      "summary": "Frontend funcional (web o app)"
+    },
+    "integration_quality": {
+      "title": "Integración & Calidad (Sonar + MCP Integration + Videos)",
+      "summary": "Gate de calidad Sonar"
+    },
+    "deploy": {
+      "title": "Despliegue CI/CD (Containers o Apps)",
+      "summary": "Servicio desplegado o app publicada en tiendas"
+    }
+  },
+  "steps": {
+    "iniciando": "iniciando",
+    "lock_scope": "Lock de alcance + baseline",
+    "milestones": "Milestones (de cara al cliente)",
+    "dod": "Definition of Done",
+    "estimation": "Estimación",
+    "reconciliation": "Reconciliación alcance ↔ capacidad ↔ fecha",
+    "timeline": "Timeline",
+    "transversales": "Transversales"
+  },
+  "app": {
+    "loading": "Cargando...",
+    "needsApiKey": "{{message}} — si iniciaste sesión con email y contraseña, todavía necesitas tu App API Key para el resto de la app (usa la opción avanzada)."
   }
 }
