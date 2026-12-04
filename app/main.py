@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.core.errors import install_error_handlers
 from app.cron.sync_scheduler import start_scheduler
 from app.routers import (
     agents,
@@ -31,6 +32,8 @@ from app.routers import (
 settings = get_settings()
 
 app = FastAPI(title="Orquestrador 360 — MAP Backend", version="0.1.0")
+# Errores con código traducible: {detail, code, params} (ver app/core/errors.py).
+install_error_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,

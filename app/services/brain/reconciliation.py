@@ -238,6 +238,7 @@ def _parse_acceptance_criteria(
                     {
                         "huId": hu_id,
                         "reason": "No se encontraron Acceptance Criteria parseables (subsecciones 2.1/2.2/2.3 ausentes o vacías).",
+                        "reasonCode": "no_parseable_ac",
                     }
                 )
 
@@ -358,6 +359,7 @@ async def run_reconciliation(project_id: str) -> dict[str, Any] | None:
             "lastRunAt": now,
             "gaps": [],
             "note": "No hay repositorios conectados para este proyecto — no se puede verificar evidencia real.",
+            "noteCode": "no_repositories",
         }
         project.setdefault("memory", {}).setdefault("projectBrain", {})["reconciliation"] = reconciliation
         storage.write_projects(projects)
@@ -399,6 +401,7 @@ async def run_reconciliation(project_id: str) -> dict[str, Any] | None:
                 # la acción real que lo resuelve — nunca genérico, siempre
                 # con el acId/marcador exacto de esta fila.
                 "helpText": _help_text(status, ac["acId"]),
+                "acId": ac["acId"],
             }
         )
 
@@ -412,6 +415,7 @@ async def run_reconciliation(project_id: str) -> dict[str, Any] | None:
                 "evidence": None,
                 "status": "no_reconciliable",
                 "reason": unreconcilable["reason"],
+                "reasonCode": unreconcilable.get("reasonCode"),
                 "helpText": _help_text("no_reconciliable", None, unreconcilable["reason"]),
             }
         )
@@ -437,6 +441,7 @@ async def run_reconciliation(project_id: str) -> dict[str, Any] | None:
     reconciliation: dict[str, Any] = {"lastRunAt": now, "gaps": gaps}
     if not project.get("repositories"):
         reconciliation["note"] = "No hay repositorios conectados para este proyecto — no se puede verificar evidencia real."
+        reconciliation["noteCode"] = "no_repositories"
 
     project.setdefault("memory", {}).setdefault("projectBrain", {})["reconciliation"] = reconciliation
     storage.write_projects(projects)

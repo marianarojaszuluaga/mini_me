@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toApiError } from "../i18n/errors.js";
 import { BrandIcon, AlertIcon, IntegrationsIcon, AgentsIcon, ChatIcon, QaIcon } from "../components/icons.jsx";
 import "./landing.css";
 
@@ -69,7 +70,7 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
         body: JSON.stringify({ id_token: response.credential }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || t("landing.googleAuthFailed"));
+      if (!res.ok) throw toApiError(data, res.status);
       onAuthenticated(data.access_token, data.user);
     } catch (err) {
       setError(err.message);
@@ -141,7 +142,7 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "No se pudo autenticar");
+      if (!res.ok) throw toApiError(data, res.status);
       onAuthenticated(data.access_token, data.user);
     } catch (err) {
       setError(err.message);
