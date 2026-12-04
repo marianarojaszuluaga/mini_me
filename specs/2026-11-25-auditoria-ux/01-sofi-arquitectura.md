@@ -106,7 +106,7 @@ Autenticación: `authenticate_api_key_or_user` (igual que `GET /projects`). Quer
     "currentPhase": 1,
     "currentStep": "iniciando",
     "owner": "sin asignar",
-    "health": { "state": "sin_datos", "reason": "Sin repositorios conectados" },
+    "health": { "state": "sin_datos", "code": "no_repos", "params": {}, "reason": "Sin repositorios conectados" },
     "counts": {
       "acTotal": 0,
       "acSinTest": 0,
@@ -120,6 +120,8 @@ Autenticación: `authenticate_api_key_or_user` (igual que `GET /projects`). Quer
   }
 ]
 ```
+
+`code` y `params` permiten que el dashboard traduzca el motivo (`projects.reason.<code>`); `reason` queda en español para logs y para Jarvis.
 
 Compatibilidad: `GET /projects` y `GET /projects/{id}` no cambian.
 

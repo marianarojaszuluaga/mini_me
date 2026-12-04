@@ -121,7 +121,8 @@
     },
     "error": {
       "open": "Could not open the project: {{message}}",
-      "load": "Could not load projects: {{message}}"
+      "load": "Could not load projects: {{message}}",
+      "notFound": "Project not found. The list has been refreshed."
     }
   },
   "settings": {
@@ -143,11 +144,11 @@
     },
     "hint": "Saved per user — next time you open the app, it starts with this config.",
     "storage": {
-      "label": "Data storage",
-      "persistent": "Persistent (Vercel KV)",
-      "ephemeral": "Server-local: data may be lost on redeploy",
+      "label": "Storage",
+      "persistent": "Persistent (Redis)",
+      "ephemeral": "Local file — may be lost on restart",
       "loading": "Checking…",
-      "unknown": "Unavailable: the backend could not be reached"
+      "unknown": "Unavailable"
     }
   },
   "integrations": {
@@ -280,7 +281,14 @@
       "empty": "Nothing waiting for your approval.",
       "loadError": "Could not load approvals.",
       "approve": "Approve",
-      "reject": "Reject"
+      "reject": "Reject",
+      "rejected": "Rejected. Nothing was run.",
+      "failed": "Failed: {{error}}. Ask Jarvis again to retry.",
+      "memorySaved": "Approved. Memory saved ({{id}}).",
+      "agentOutput": "Approved. {{agent}} replied: {{output}}",
+      "agentNotRun": "Approved, but {{agent}} did not run: {{reason}}",
+      "done": "Approved and run.",
+      "alreadyResolved": "Already resolved."
     }
   },
   "analytics": {

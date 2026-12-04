@@ -29,7 +29,9 @@ export default class ApiClient {
       // BUG-011 fix: FastAPI's HTTPException always serializes as
       // {"detail": "..."} — the old `body.error` lookup never matched,
       // so users only ever saw the generic fallback message.
-      throw new Error(body.detail || body.error || `${path} failed (${response.status})`);
+      const error = new Error(body.detail || body.error || `${path} failed (${response.status})`);
+      error.status = response.status;
+      throw error;
     }
     if (response.status === 204) return null;
     return response.json();
