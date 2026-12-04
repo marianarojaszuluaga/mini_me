@@ -69,7 +69,7 @@ export default function Landing({ onAuthenticated, onUseAppKey, externalError })
         body: JSON.stringify({ id_token: response.credential }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "No se pudo autenticar con Google");
+      if (!res.ok) throw new Error(data.detail || t("landing.googleAuthFailed"));
       onAuthenticated(data.access_token, data.user);
     } catch (err) {
       setError(err.message);

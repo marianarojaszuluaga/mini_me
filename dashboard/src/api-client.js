@@ -65,8 +65,11 @@ export default class ApiClient {
   }
 
   // HU-AUD-002: cola de aprobaciones de Jarvis.
-  getApprovals(status = "pending") {
-    return this.request(`/approvals?status=${encodeURIComponent(status)}`);
+  // status: pending | approved | rejected | failed | resolved (historial, más reciente primero).
+  getApprovals(status = "pending", { limit } = {}) {
+    const params = new URLSearchParams({ status });
+    if (limit) params.set("limit", String(limit));
+    return this.request(`/approvals?${params.toString()}`);
   }
 
   approveAction(approvalId) {

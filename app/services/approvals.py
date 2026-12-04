@@ -89,13 +89,29 @@ def list_pending(project_id: str | None = None) -> list[dict[str, Any]]:
     ]
 
 
-def list_all(status: str | None = None, project_id: str | None = None) -> list[dict[str, Any]]:
-    return [
+RESOLVED_STATUSES = frozenset({"approved", "rejected", "failed"})
+
+
+def _matches_status(entry: dict[str, Any], status: str | None) -> bool:
+    if status is None:
+        return True
+    if status == "resolved":
+        return entry.get("status") in RESOLVED_STATUSES
+    return entry.get("status") == status
+
+
+def list_all(
+    status: str | None = None, project_id: str | None = None, limit: int | None = None
+) -> list[dict[str, Any]]:
+    """Más reciente primero (resolvedAt, o requestedAt si sigue abierta).
+    `status="resolved"` agrupa approved, rejected y failed (historial)."""
+    items = [
         e
         for e in _read()
-        if (status is None or e.get("status") == status)
-        and (project_id is None or e.get("projectId") == project_id)
+        if _matches_status(e, status) and (project_id is None or e.get("projectId") == project_id)
     ]
+    items.sort(key=lambda e: e.get("resolvedAt") or e.get("requestedAt") or "", reverse=True)
+    return items[:limit] if limit else items
 
 
 def _update(approval_id: str, **changes: Any) -> dict[str, Any]:
@@ -121,7 +137,8 @@ def _claim(approval_id: str) -> dict[str, Any]:
     return item
 
 
-async def approve(approval_id: str) -> dict[str, Any]:
+async def approve(approval_id: str, resolved_by: str | None = None) -> dict[str, Any]:
+    """`resolved_by` queda en el registro para el historial (quién aprobó)."""
     item = _claim(approval_id)
     executor = EXECUTORS.get(item["kind"])
     if executor is None:
@@ -130,21 +147,22 @@ async def approve(approval_id: str) -> dict[str, Any]:
             status="failed",
             error=f"No hay ejecutor registrado para '{item['kind']}'",
             resolvedAt=_now(),
+            resolvedBy=resolved_by,
         )
     try:
         result = await executor(item.get("payload") or {})
     except Exception as error:  # noqa: BLE001 - cualquier fallo del ejecutor queda registrado, no se propaga
-        return _update(approval_id, status="failed", error=str(error), resolvedAt=_now())
-    return _update(approval_id, status="approved", result=result, resolvedAt=_now())
+        return _update(approval_id, status="failed", error=str(error), resolvedAt=_now(), resolvedBy=resolved_by)
+    return _update(approval_id, status="approved", result=result, resolvedAt=_now(), resolvedBy=resolved_by)
 
 
-def reject(approval_id: str) -> dict[str, Any]:
+def reject(approval_id: str, resolved_by: str | None = None) -> dict[str, Any]:
     entries = _read()
     item = _find(entries, approval_id)
     if item is None:
         raise ApprovalError("not_found", "Aprobación no encontrada")
     if item.get("status") != "pending":
         raise ApprovalError("conflict", "Esta aprobación ya fue resuelta")
-    item.update(status="rejected", resolvedAt=_now())
+    item.update(status="rejected", resolvedAt=_now(), resolvedBy=resolved_by)
     _write(entries)
     return item

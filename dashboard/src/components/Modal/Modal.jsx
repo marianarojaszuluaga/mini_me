@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import useDialogFocus from "./useDialogFocus.js";
 import "./modal.css";
 
 /**
@@ -18,15 +19,14 @@ import "./modal.css";
  */
 export default function Modal({ open, onClose, title, icon, children, actions }) {
   const { t } = useTranslation();
+  const dialogRef = useDialogFocus(open, onClose);
   if (!open) return null;
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Escape") onClose?.();
-  };
-
   return (
-    <div className="modal-backdrop" onClick={onClose} onKeyDown={handleKeyDown} role="presentation">
+    <div className="modal-backdrop" onClick={onClose} role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="modal"
         role="dialog"
         aria-modal="true"

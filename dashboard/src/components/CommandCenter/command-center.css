@@ -961,3 +961,9 @@
 .rail-approval-result-ok { border-left-color: hsl(var(--accent)); }
 .rail-approval-result-error { border-left-color: hsl(0 72% 50%); }
 .rail-approval-outcome { font-size: 12.5px; line-height: 1.4; margin-top: 4px; color: hsl(var(--text-2)); overflow-wrap: anywhere; white-space: pre-wrap; }
+.rail-approval-recent-label { margin-top: 14px; margin-bottom: 0; }
+.rail-approval-notice { margin-top: 10px; font-size: 12.5px; }
+.rail-approval-history-btn { margin-top: 10px; width: 100%; }
+.rail-approval-meta { font-size: 11.5px; color: hsl(var(--text-3)); margin-top: 4px; }
+.approvals-history-list { max-height: 60vh; overflow-y: auto; margin: 0; }
+.drilldown-content:focus { outline: none; }

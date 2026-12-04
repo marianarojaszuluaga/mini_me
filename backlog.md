@@ -1,7 +1,7 @@
 # Backlog de Historias de Usuario — Orquestrador 360 / Jarvis Mode
 
 ## Backlog Info
-- **Last Update**: 2026-08-12
+- **Last Update**: 2026-12-04
 - **Total User Stories**: 10
 - **Last RUN_ID**: 001
 
@@ -25,3 +25,19 @@
 | RUN_ID | Date | HU Range | Module | Feature | Output File |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | RUN-001 | 2026-08-12 | HU-001 to HU-010 | Jarvis Mode | Chat conversacional, multi-repo, reconciliación, memoria de Mar, autoevaluación, analítica | HU_RUN-001_2026-08-12.md |
+
+## Épicas pendientes — auditoría UX/Operativa/Técnica (2026-11-25)
+
+Origen: `qa/audit-2026-11-25/AUDIT-UX-OPERATIVA-TECNICA.md` y `specs/2026-11-25-auditoria-ux/03-gabi-plan.md` §6.
+Lo resoluble sin decisiones de producto ya se cerró en HU-AUD-001..008 (rama `claude/stoic-hopper-pbyo8w`).
+Orden sugerido: E-1 y E-3 juntas (desbloquean dueño de aprobaciones), luego E-5 (bloqueo para replicar a empresas).
+
+| ID | Épica | Hallazgo | Decisión que la desbloquea | Depende de | Estado |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| E-1 | Cuenta única: la App API Key sale del flujo del usuario y queda solo para uso técnico en Configuración | P1-1 | Modelo de permisos (quién es dueño de qué) | — | Pendiente |
+| E-2 | Home "Hoy": aprobaciones pendientes, proyectos en incumplimiento y alertas al abrir la app | P1-4 | Ninguna (ya existen el estado de salud y la cola de aprobaciones) | HU-AUD-001, HU-AUD-002 | Pendiente |
+| E-3 | Miembros y roles por proyecto; `owner` pasa a ser un miembro real. Cierra el hueco de aprobaciones sin dueño (D-03): solo quien tenga rol en el proyecto, o un admin para acciones globales, puede aprobar | P1-5, D-03 | Roles mínimos (admin, PM, lector) | E-1 | Pendiente |
+| E-4 | Scheduler de sincronización en Vercel Cron o worker persistente | P1-6 | Infraestructura: Vercel Cron vs. host persistente | — | Pendiente |
+| E-5 | Entidad *Work Item* con conectores Jira / Linear / Azure DevOps; `backlog.md` pasa a ser un conector más | P1-8 | Primer conector a construir | — | Pendiente |
+| E-6 | CI (GitHub Actions): pytest, `check:i18n`, build y smoke de Playwright a 368/1280 px; `npm audit` (esbuild) | P1-10 | Aprobar el workflow en el repo | — | Pendiente de decisión |
+| E-7 | Mensajes de error del backend traducibles: los `HTTPException` devuelven un código además del texto en español, y el dashboard los traduce | Revisión 2026-12-04 | Ninguna | — | Pendiente |
