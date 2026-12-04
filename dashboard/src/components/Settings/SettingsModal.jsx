@@ -29,7 +29,7 @@ export function applyStoredAppearance() {
   }
 }
 
-// HU-AUD-008 AC-008-3: el usuario ve si los datos son persistentes.
+// HU-AUD-008: el usuario ve si los datos son persistentes.
 // vercel-kv = persistente; filesystem = local y efímero en despliegues; error = no sabemos.
 function StorageRow({ baseUrl }) {
   const { t } = useTranslation();
@@ -62,6 +62,9 @@ function StorageRow({ baseUrl }) {
   } else if (state.phase === "ok" && state.backend === "filesystem") {
     tone = "amber";
     text = t("settings.storage.ephemeral");
+  } else if (state.phase === "ok" && state.backend) {
+    // Valor desconocido: se muestra crudo, en gris (HU-AUD-008, manejo de errores).
+    text = state.backend;
   } else if (state.phase === "loading") {
     text = t("settings.storage.loading");
   }

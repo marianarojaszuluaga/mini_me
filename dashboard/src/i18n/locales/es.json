@@ -121,7 +121,8 @@
     },
     "error": {
       "open": "No se pudo abrir el proyecto: {{message}}",
-      "load": "No se pudieron cargar los proyectos: {{message}}"
+      "load": "No se pudieron cargar los proyectos: {{message}}",
+      "notFound": "No se encontró el proyecto. Actualizamos la lista."
     }
   },
   "settings": {
@@ -143,11 +144,11 @@
     },
     "hint": "Se guarda por usuario — la próxima vez que abras la app, arranca con esta config.",
     "storage": {
-      "label": "Almacenamiento de datos",
-      "persistent": "Persistente (Vercel KV)",
-      "ephemeral": "Local del servidor: los datos pueden perderse al redesplegar",
+      "label": "Almacenamiento",
+      "persistent": "Persistente (Redis)",
+      "ephemeral": "Archivo local — puede perderse al reiniciar",
       "loading": "Comprobando…",
-      "unknown": "No disponible: no se pudo consultar el backend"
+      "unknown": "No disponible"
     }
   },
   "integrations": {
@@ -280,7 +281,14 @@
       "empty": "Nada pendiente de tu aprobación.",
       "loadError": "No se pudieron cargar las aprobaciones.",
       "approve": "Aprobar",
-      "reject": "Rechazar"
+      "reject": "Rechazar",
+      "rejected": "Rechazada. No se ejecutó nada.",
+      "failed": "Falló: {{error}}. Pídeselo de nuevo a Jarvis para reintentar.",
+      "memorySaved": "Aprobada. Memoria guardada ({{id}}).",
+      "agentOutput": "Aprobada. {{agent}} respondió: {{output}}",
+      "agentNotRun": "Aprobada, pero {{agent}} no se ejecutó: {{reason}}",
+      "done": "Aprobada y ejecutada.",
+      "alreadyResolved": "Ya fue resuelta."
     }
   },
   "analytics": {

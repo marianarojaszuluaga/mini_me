@@ -147,7 +147,13 @@ export default function ProjectsView({ api, agents, phases, initialProjectId, on
       const detail = await api.getProject(projectId);
       setSelectedProject(detail);
     } catch (err) {
-      setError(t("projects.error.open", { message: err.message }));
+      if (err.status === 404) {
+        // Proyecto archivado o borrado en otra pestaña: avisar y refrescar la lista.
+        setError(t("projects.error.notFound"));
+        load();
+      } else {
+        setError(t("projects.error.open", { message: err.message }));
+      }
     }
   };
 

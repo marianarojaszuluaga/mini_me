@@ -161,8 +161,14 @@ Todo corre en Vercel — dos proyectos separados, mismo repo:
 | `ANTHROPIC_API_KEY` | key real (hoy en `.env` local es un placeholder a propósito) |
 | `APP_API_KEYS` | al menos una key propia, separadas por coma si hay más de un cliente |
 | `MAP_URL` | la URL pública de este mismo deployment (ej. `https://backmar-in-theinternet.vercel.app`) — el Orchestrator se llama a sí mismo para invocar agentes, y en serverless no existe `localhost` |
-| `FRONTEND_URL` | la URL pública del dashboard (ej. `https://mar-in-theinternet.vercel.app`) — usada por CORS, ver instrucciones de la corrección de CORS |
+| `FRONTEND_URL` | la URL pública del dashboard (ej. `https://mar-in-theinternet.vercel.app`) — primer origen permitido por CORS y destino de OAuth |
+| `ALLOWED_ORIGINS` | opcional: orígenes extra permitidos por CORS, separados por coma (ej. previews). Sin comodín: CORS usa solo `FRONTEND_URL` + esta lista; `http://localhost:5173` solo se permite con `ENVIRONMENT=development` |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ver Redis abajo |
+
+**Aprobaciones (desde 2026-12).** Jarvis ya no ejecuta `invoke_agent` ni `write_mar_memory`
+directamente: crea una aprobación pendiente (`GET /approvals`, `POST /approvals/{id}/approve|reject`)
+que el usuario resuelve desde el panel del chat. `publish_event` de Basecamp exige un
+`approval_id` aprobado de tipo `basecamp_publish`. Diseño en `specs/2026-11-25-auditoria-ux/`.
 
 **Requiere Redis para persistir datos entre invocaciones.** Sin esto, la app funciona
 dentro de un mismo request pero cada proyecto/decisión/alerta se pierde al siguiente cold start —

@@ -517,7 +517,7 @@
   --sidebar-bg: 0, 0%, 6%;
 }
 
-/* HU-AUD-008 · movimiento reducido (CLAUDE.md: prefers-reduced-motion respetado).
+/* HU-AUD-006 · movimiento reducido (CLAUDE.md: prefers-reduced-motion respetado).
    Anula transiciones y animaciones para quien lo pide en su sistema operativo. */
 @media (prefers-reduced-motion: reduce) {
   *,

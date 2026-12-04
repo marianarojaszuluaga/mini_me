@@ -78,10 +78,34 @@ function useSystemRailData(api) {
   return { gapsTotal, alerts, usageToday };
 }
 
-// HU-AUD-003: acciones que Jarvis propone y que esperan aprobación humana.
+// HU-AUD-002: acciones que Jarvis propone y que esperan aprobación humana.
 // El backend decide la ejecución; aquí solo se listan y se aprueban/rechazan.
+const RESULT_MAX_CHARS = 280;
+
+function truncate(text, max = RESULT_MAX_CHARS) {
+  const value = String(text ?? "");
+  return value.length > max ? `${value.slice(0, max)}…` : value;
+}
+
+// Traduce la respuesta de approve/reject a una línea legible (AC-002-4 y manejo de errores).
+function describeOutcome(t, item) {
+  if (item.status === "rejected") return { tone: "neutral", text: t("chat.approvals.rejected") };
+  if (item.status === "failed") return { tone: "error", text: t("chat.approvals.failed", { error: truncate(item.error) }) };
+  const result = item.result || {};
+  if (result.entry?.id) return { tone: "ok", text: t("chat.approvals.memorySaved", { id: result.entry.id }) };
+  if (result.found === false) {
+    return { tone: "error", text: t("chat.approvals.agentNotRun", { agent: result.agent_name, reason: result.reason }) };
+  }
+  if (typeof result.output === "string") {
+    return { tone: "ok", text: t("chat.approvals.agentOutput", { agent: result.agent_name, output: truncate(result.output) }) };
+  }
+  return { tone: "ok", text: t("chat.approvals.done") };
+}
+
 function useApprovals(api) {
+  const { t } = useTranslation();
   const [pending, setPending] = useState([]);
+  const [recent, setRecent] = useState([]);
   const [busyId, setBusyId] = useState(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -105,25 +129,31 @@ function useApprovals(api) {
   const resolve = useCallback(
     async (id, action) => {
       setBusyId(id);
+      const summary = pending.find((item) => item.id === id)?.summary || id;
+      let outcome;
       try {
-        if (action === "approve") await api.approveAction(id);
-        else await api.rejectAction(id);
-      } catch {
-        // El 409 (ya resuelta por otra sesión) se refleja al recargar.
+        const item = action === "approve" ? await api.approveAction(id) : await api.rejectAction(id);
+        outcome = describeOutcome(t, item);
+      } catch (err) {
+        outcome =
+          err.status === 409
+            ? { tone: "neutral", text: t("chat.approvals.alreadyResolved") }
+            : { tone: "error", text: t("chat.approvals.failed", { error: truncate(err.message) }) };
       }
+      setRecent((list) => [{ id, summary, ...outcome }, ...list.filter((r) => r.id !== id)].slice(0, 3));
       setBusyId(null);
       await reload();
     },
-    [api, reload]
+    [api, reload, pending, t]
   );
 
-  return { pending, busyId, loadError, resolve };
+  return { pending, recent, busyId, loadError, resolve };
 }
 
 function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }) {
   const { t } = useTranslation();
-  const { pending, busyId, loadError, resolve } = useApprovals(api);
-  if (hideWhenEmpty && pending.length === 0) return null;
+  const { pending, recent, busyId, loadError, resolve } = useApprovals(api);
+  if (hideWhenEmpty && pending.length === 0 && recent.length === 0) return null;
   return (
     <div className={`${className} rail-approvals`}>
       <div className="rail-group-label">{t("chat.approvals.title")}</div>
@@ -153,6 +183,14 @@ function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }
                 {t("chat.approvals.reject")}
               </button>
             </div>
+          </li>
+        ))}
+      </ul>
+      <ul className="rail-approval-results" aria-live="polite">
+        {recent.map((r) => (
+          <li key={r.id} className={`rail-approval-result rail-approval-result-${r.tone}`}>
+            <div className="rail-approval-summary">{r.summary}</div>
+            <div className="rail-approval-outcome">{r.text}</div>
           </li>
         ))}
       </ul>

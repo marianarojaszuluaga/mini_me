@@ -16,6 +16,14 @@ import "./app-shell.css";
  * views (Jarvis Chat / Proyectos / Dashboard / Memoria de Mar), with
  * Integraciones staying a modal (deliberate — see §2's rationale).
  */
+const VIEW_TITLE_KEY = {
+  chat: "sidebar.talkToJarvis",
+  projects: "sidebar.projects",
+  lifecycle: "sidebar.lifecycle",
+  dashboard: "sidebar.dashboard",
+  mar: "sidebar.marMemory",
+};
+
 export default function AppShell({ api, agents, phases, onLogout }) {
   const { t } = useTranslation();
   const [view, setView] = useState("chat");
@@ -80,7 +88,7 @@ export default function AppShell({ api, agents, phases, onLogout }) {
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
-          <span className="app-shell-topbar-title">{t("sidebar.brandName")}</span>
+          <span className="app-shell-topbar-title">{t(VIEW_TITLE_KEY[view] || "sidebar.brandName")}</span>
         </div>
         {view === "chat" && <ChatPanel api={api} projects={projects} />}
         {view === "projects" && (
