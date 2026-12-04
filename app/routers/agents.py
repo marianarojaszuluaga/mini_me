@@ -26,6 +26,7 @@ from app.services.brain.reconciliation import run_reconciliation
 from app.services.google_chat_client import GoogleChatError, send_message
 from app.services.metrics import collector
 from app.services.metrics.evaluate_invocation import evaluate_and_check
+from app.core.errors import ApiError
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
@@ -128,9 +129,9 @@ async def invoke_agent_core(
     try:
         response = await call_client.messages.create(**kwargs)
     except anthropic.APIStatusError as error:
-        raise HTTPException(status_code=error.status_code, detail=str(error.message)) from error
+        raise ApiError(error.status_code, "ai_provider_error", str(error.message), message=str(error.message)) from error
     except anthropic.APIError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        raise ApiError(502, "ai_provider_error", str(error), message=str(error)) from error
 
     timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     result = {

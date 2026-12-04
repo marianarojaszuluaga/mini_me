@@ -10,7 +10,7 @@ Two login paths, one JWT:
   keys) ONLY if google-auth isn't installed, clearly logged as such so this
   never silently looks more secure than it is.
 
-JWT: signed with settings.JWT_SECRET (HS256), via python-jose (already a
+JWT: signed with settings.JWT_SECRET (HS256), via PyJWT (already a
 project dependency-of-choice per requirements — see pyproject additions).
 """
 
@@ -23,7 +23,8 @@ from typing import Any
 import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError
 
 from app.core.config import Settings, get_settings
 from app.core.storage import Storage, get_storage
@@ -182,7 +183,7 @@ def create_access_token(user: User, settings: Settings) -> str:
 def decode_access_token(token: str, settings: Settings) -> dict[str, Any]:
     try:
         return jwt.decode(token, settings.JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except JWTError as exc:
+    except PyJWTError as exc:
         raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token") from exc
 
 

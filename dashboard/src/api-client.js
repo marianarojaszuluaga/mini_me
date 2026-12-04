@@ -1,3 +1,4 @@
+import { toApiError } from "./i18n/errors.js";
 /**
  * ApiClient — Orquestrador 360 Dashboard
  *
@@ -29,9 +30,8 @@ export default class ApiClient {
       // BUG-011 fix: FastAPI's HTTPException always serializes as
       // {"detail": "..."} — the old `body.error` lookup never matched,
       // so users only ever saw the generic fallback message.
-      const error = new Error(body.detail || body.error || `${path} failed (${response.status})`);
-      error.status = response.status;
-      throw error;
+      // E-7: el backend manda {detail, code, params}; el texto lo pone el dashboard.
+      throw toApiError(body, response.status);
     }
     if (response.status === 204) return null;
     return response.json();

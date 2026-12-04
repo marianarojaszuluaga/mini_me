@@ -33,6 +33,7 @@ from app.services import mar_memory
 from app.services.jarvis_chat import session_manager
 from app.services.jarvis_chat.tools import TOOL_SCHEMAS, dispatch_tool
 from app.services.metrics import collector
+from app.core.errors import ApiError
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
@@ -125,9 +126,9 @@ async def _run_agentic_loop(
                 messages=messages,
             )
         except anthropic.APIStatusError as error:
-            raise HTTPException(status_code=error.status_code, detail=str(error.message)) from error
+            raise ApiError(error.status_code, "ai_provider_error", str(error.message), message=str(error.message)) from error
         except anthropic.APIError as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
+            raise ApiError(502, "ai_provider_error", str(error), message=str(error)) from error
         total_input_tokens += response.usage.input_tokens
         total_output_tokens += response.usage.output_tokens
 

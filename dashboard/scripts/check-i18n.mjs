@@ -7,6 +7,8 @@
 //   4. Un componente llama a t(...) sin haberlo declarado (error en runtime).
 //   5. Hay texto visible escrito a mano en JSX (texto entre etiquetas o en
 //      title/placeholder/aria-label/alt) en vez de pasar por t().
+//   6. Se muestra el `detail` del backend en vez de traducir su `code`
+//      (solo src/i18n/errors.js puede leer `detail`).
 // Excepciones legítimas (marcas, valores técnicos): ALLOWED_LITERALS, o un
 // comentario `i18n-ignore` en la misma línea.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -88,6 +90,13 @@ for (const file of walk(SRC)) {
   for (const m of src.matchAll(/(?<![\w$])(?:i18n\.)?t\(\s*`([^`$]+)\$\{/g)) {
     for (const lng of LOCALES) {
       if (!hasGroup(lng, m[1])) fail(`[clave] ${rel}:${lineOf(m.index)} usa el prefijo "${m[1]}", sin claves en ${lng}.json`);
+    }
+  }
+
+  // 6. Texto del backend mostrado tal cual.
+  if (!rel.endsWith("i18n/errors.js")) {
+    for (const m of src.matchAll(/\.detail\b/g)) {
+      fail(`[backend] ${rel}:${lineOf(m.index)} lee "detail" del backend; usa toApiError()/apiErrorMessage() de i18n/errors.js`);
     }
   }
 

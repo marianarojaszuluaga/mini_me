@@ -214,7 +214,14 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
           Última corrida: {new Date(reconciliation.lastRunAt).toLocaleString()}
         </div>
       )}
-      {reconciliation.note && <div className="flag">{AlertIcon} {reconciliation.note}</div>}
+      {reconciliation.note && (
+        <div className="flag">
+          {AlertIcon}{" "}
+          {reconciliation.noteCode
+            ? t(`projectDetail.recon.notes.${reconciliation.noteCode}`, { defaultValue: reconciliation.note })
+            : reconciliation.note}
+        </div>
+      )}
       {error && <div className="flag">{AlertIcon} {error}</div>}
 
       {!reconciliation.gaps || reconciliation.gaps.length === 0 ? (
@@ -230,10 +237,24 @@ function ReconciliationSubsection({ api, project, onProjectUpdated }) {
                 <StatusPill status={gap.status} />
               </div>
               {gap.acceptanceCriterion && <div className="recon-ac-text">{gap.acceptanceCriterion}</div>}
-              {gap.reason && <div className="recon-ac-text recon-ac-reason">{gap.reason}</div>}
+              {gap.reason && (
+                <div className="recon-ac-text recon-ac-reason">
+                  {gap.reasonCode ? t(`projectDetail.recon.reasons.${gap.reasonCode}`, { defaultValue: gap.reason }) : gap.reason}
+                </div>
+              )}
               {gap.testRef && <div className="pd-meta">{t("projectDetail.recon.testRef", { ref: gap.testRef })}</div>}
               {/* BUG-019 fix (2026-08-21): la acción real que resuelve este estado, no solo el estado. */}
-              {gap.helpText && <div className="recon-help-text">{AlertIcon} {gap.helpText}</div>}
+              {gap.helpText && (
+                <div className="recon-help-text">
+                  {AlertIcon}{" "}
+                  {gap.status === "no_reconciliable" && gap.reason && !gap.reasonCode
+                    ? gap.helpText
+                    : t(`projectDetail.recon.help.${gap.status}`, {
+                        acId: gap.acId || "…",
+                        defaultValue: t("projectDetail.recon.help.none"),
+                      })}
+                </div>
+              )}
             </div>
           ))}
         </div>
