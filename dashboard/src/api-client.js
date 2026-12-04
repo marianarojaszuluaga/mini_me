@@ -92,6 +92,27 @@ export default class ApiClient {
     return this.request(`/projects/${projectId}`, { method: "DELETE" });
   }
 
+  // Miembros y roles por proyecto (E-1 / E-3)
+  getProjectMembers(projectId) {
+    return this.request(`/projects/${projectId}/members`);
+  }
+
+  addProjectMember(projectId, email, role) {
+    return this.request(`/projects/${projectId}/members`, { method: "POST", body: JSON.stringify({ email, role }) });
+  }
+
+  updateProjectMember(projectId, userId, role) {
+    return this.request(`/projects/${projectId}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ role }) });
+  }
+
+  removeProjectMember(projectId, userId) {
+    return this.request(`/projects/${projectId}/members/${userId}`, { method: "DELETE" });
+  }
+
+  transferProjectOwner(projectId, email) {
+    return this.request(`/projects/${projectId}/owner`, { method: "PUT", body: JSON.stringify({ email }) });
+  }
+
   linkBasecampProject(projectId, accountId, basecampProjectId) {
     return this.request(`/projects/${projectId}/basecamp`, {
       method: "PUT",

@@ -296,7 +296,8 @@
       "historyLoading": "Loading history...",
       "historyEmpty": "No approvals have been resolved yet.",
       "resolvedMeta": "{{when}} · by {{who}}",
-      "byApiKey": "App API Key (no user)"
+      "byApiKey": "App API Key (no user)",
+      "cannotResolve": "Waiting for someone allowed to decide (owner, PM or admin)."
     }
   },
   "analytics": {
@@ -466,7 +467,8 @@
       "brain": "Project Brain",
       "repos": "Linked repositories",
       "basecamp": "Basecamp",
-      "timeline": "Activity timeline"
+      "timeline": "Activity timeline",
+      "members": "Members"
     },
     "status": {
       "cumple": "Met",
@@ -501,7 +503,8 @@
         "con_test_sin_resultado": "A test is linked, but no connected CI reports whether it passed. Connect CI to close this gap.",
         "no_reconciliable": "This story has no readable acceptance criteria: check its format.",
         "none": "No action is defined for this status yet."
-      }
+      },
+      "lastRun": "Last run: {{when}}"
     },
     "brain": {
       "noDecisions": "No decisions recorded yet.",
@@ -567,7 +570,8 @@
       "integrate": "Connect Basecamp",
       "sprintLegacyError": "Sprint (to-do list, legacy): {{error}}",
       "lastSync": "Last sync: {{when}}",
-      "noAuthProfile": "No Basecamp Auth Profile connected yet."
+      "noAuthProfile": "No Basecamp Auth Profile connected yet.",
+      "linkedTo": "Linked to"
     },
     "archive": {
       "button": "Archive project",
@@ -576,6 +580,32 @@
       "verifyLabel": "project name",
       "body": "You are about to archive {{name}} and remove it from the Projects view. No data is deleted: it stays archived and can be restored. Its linked repositories and Basecamp stop syncing while it is archived.",
       "band": "Archiving {{name}} removes it from the Projects view. It can be restored later; no data is deleted."
+    },
+    "members": {
+      "title": "Members and roles",
+      "help": "Owner: everything, including managing members. PM: views and edits (repos, reconciliation, project approvals). Viewer: read-only.",
+      "loading": "Loading members...",
+      "noOwner": "No owner (legacy project)",
+      "empty": "No other members yet.",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "pm": "PM",
+        "viewer": "Viewer",
+        "technical": "Technical access"
+      },
+      "roleFor": "Role for {{email}}",
+      "makeOwner": "Make owner",
+      "remove": "Remove",
+      "email": "Person's email",
+      "emailPlaceholder": "person@company.com",
+      "role": "Role",
+      "add": "Add",
+      "transferTitle": "Transfer the project",
+      "transferBody": "{{email}} will become the owner of \"{{name}}\". You will stay as PM and will no longer be able to manage members or archive it.",
+      "transferVerify": "Type the email to confirm",
+      "transferConfirm": "Transfer",
+      "transferBand": "Changes who controls the project"
     }
   },
   "phases": {
@@ -611,8 +641,7 @@
     "transversales": "Cross-cutting concerns"
   },
   "app": {
-    "loading": "Loading...",
-    "needsApiKey": "{{message}} — if you signed in with email and password, you still need your App API Key for the rest of the app (use the advanced option)."
+    "loading": "Loading..."
   },
   "errors": {
     "unexpected_error": "Something went wrong: {{message}}",
@@ -682,6 +711,17 @@
     "publish_approval_not_approved": "Publishing requires an approval that has been approved.",
     "publish_disabled": "Basecamp publishing is turned off for this project.",
     "publish_on_start_disabled": "This project doesn't publish on sprint start.",
-    "publish_on_close_disabled": "This project doesn't publish on sprint close."
+    "publish_on_close_disabled": "This project doesn't publish on sprint close.",
+    "user_email_not_found": "There is no account with the email {{email}}. Ask them to sign up first.",
+    "member_is_owner": "That person already owns the project.",
+    "member_already_exists": "{{email}} is already a member of the project.",
+    "member_not_found": "That person is not a member of the project.",
+    "forbidden_project_edit": "Your role in this project is read-only. Ask the owner to make you a PM.",
+    "forbidden_project_manage": "Only the project owner or an admin can do this.",
+    "forbidden_admin_only": "Only an admin can do this.",
+    "approval_requires_user": "Approvals must be resolved by a person: sign in with your account, not the App API Key.",
+    "approval_requires_admin": "This approval is not tied to a project: only an admin can resolve it.",
+    "approval_forbidden": "Your role in this project does not allow resolving this approval.",
+    "server_misconfigured_jwt": "Sign-in is disabled: JWT_SECRET is not configured on the server (at least 32 characters). Tell whoever manages the deployment."
   }
 }

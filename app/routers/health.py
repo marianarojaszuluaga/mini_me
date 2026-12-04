@@ -15,7 +15,7 @@ router = APIRouter(tags=["health"])
 
 
 @router.get("/health")
-async def health() -> dict[str, str]:
+async def health() -> dict[str, str | bool]:
     settings = get_settings()
     storage = get_storage()
     return {
@@ -23,4 +23,6 @@ async def health() -> dict[str, str]:
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "environment": settings.environment,
         "storage": "vercel-kv" if storage.using_kv else "filesystem",
+        # Solo un booleano: nunca se expone el secreto ni su longitud.
+        "userSessions": not settings.jwt_secret_blocked,
     }

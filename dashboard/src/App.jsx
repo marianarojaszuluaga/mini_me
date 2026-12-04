@@ -39,14 +39,8 @@ export default function App() {
         setAgents(agentsData);
       } catch (error) {
         console.error("Error loading initial data:", error);
-        // Multi-usuario (2026-09-09): a user JWT from /auth/login only
-        // authorizes /projects and /repositories today (see
-        // PLAN-i18n-multiusuario.md) — /agents and /phases still require the
-        // shared APP_API_KEYS token, so a JWT-only login surfaces here as a
-        // 401/403 on this initial load rather than silently half-working.
-        setLoginError(
-          i18n.t("app.needsApiKey", { message: error.message })
-        );
+        // Clave o sesión rechazada: se vuelve al login con el mensaje ya traducido (errors.<code>).
+        setLoginError(error.message);
         setAuthenticated(false);
         localStorage.removeItem(STORAGE_KEY);
       }

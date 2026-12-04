@@ -14,17 +14,19 @@ from datetime import datetime, timezone
 from typing import Any
 
 from anthropic import AsyncAnthropic
+from pydantic import BaseModel
 from fastapi import APIRouter, Body, Depends, HTTPException
 
 from app.core.config import Settings, get_settings
 from app.core.security import authenticate_api_key_or_user
 from app.core.storage import get_storage
+from app.core.errors import ApiError
 from app.schemas.auth_profile import AuthProfile
 from app.schemas.basecamp_publication import BasecampPublication
-from app.schemas.project import BasecampMirror, ProjectCreateRequest
+from app.schemas.project import BasecampMirror, ProjectCreateRequest, ProjectRole
 from app.schemas.user import User
 from app.services import agent_registry
-from app.services.auth_service import get_current_user_optional
+from app.services.auth_service import get_current_user_optional, get_user_by_email, get_user_by_id
 from app.services.basecamp_client import (
     BasecampError,
     get_active_sprint,
@@ -34,6 +36,7 @@ from app.services.basecamp_client import (
     list_categories,
 )
 from app.services.basecamp_publisher import _PUBLICATIONS_SERIES, _rebuild_payload, retry_publication
+from app.services.access import Level, access_summary, can, require_project
 from app.services.project_health import compute_health, summarize_counts
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
@@ -102,20 +105,11 @@ def _get_owned_project(
     projects: list[dict[str, Any]],
     project_id: str,
     current_user: User | None,
+    level: Level = "view",
 ) -> dict[str, Any]:
-    """Same ownership rule as GET /projects/{id}: a project with an
-    owner_user_id is only visible to that owner once a real user JWT is
-    present; API-key-only callers (current_user is None) keep seeing
-    everything, so server-to-server calls don't break."""
-    project = next((p for p in projects if p.get("id") == project_id), None)
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    if current_user is not None and project.get("owner_user_id") not in (
-        None,
-        current_user.id,
-    ):
-        raise HTTPException(status_code=404, detail="Project not found")
-    return project
+    """Proyecto con el nivel de permiso pedido (view/edit/manage). Reglas en
+    app/services/access.py: sin lectura → 404; con lectura pero sin el nivel → 403."""
+    return require_project(projects, project_id, current_user, level)
 
 
 @router.get("/projects")
@@ -129,9 +123,8 @@ async def list_projects(
     # (pre-migration data) is only visible to API-key-only callers, not
     # filtered into any one user's list — see PLAN-i18n-multiusuario.md's
     # migration seed, which backfills these for Mariana's existing data.
-    if current_user is not None:
-        projects = [p for p in projects if p.get("owner_user_id") == current_user.id]
-    return projects
+    # Roles (E-3): dueño, miembros y admin. Sin usuario (App API Key) se ve todo.
+    return [{**p, "access": access_summary(p, current_user)} for p in projects if can(p, current_user, "view")]
 
 
 @router.get("/projects/summary")
@@ -143,9 +136,7 @@ async def projects_summary(
     Salud y contadores se calculan desde la última reconciliación guardada —
     no dispara corridas nuevas. Debe declararse ANTES de /projects/{project_id}
     para que "summary" no se interprete como id de proyecto."""
-    projects = get_storage().read_projects()
-    if current_user is not None:
-        projects = [p for p in projects if p.get("owner_user_id") == current_user.id]
+    projects = [p for p in get_storage().read_projects() if can(p, current_user, "view")]
     if not include_archived:
         projects = [p for p in projects if p.get("status") != "archived"]
 
@@ -168,6 +159,7 @@ async def projects_summary(
                     "decisions": len(brain.get("decisionLog") or []),
                 },
                 "reconciliationLastRunAt": reconciliation.get("lastRunAt"),
+                "access": access_summary(project, current_user),
             }
         )
     return result
@@ -178,17 +170,8 @@ async def get_project(
     project_id: str,
     current_user: User | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
-    storage = get_storage()
-    projects = storage.read_projects()
-    project = next((p for p in projects if p.get("id") == project_id), None)
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    if current_user is not None and project.get("owner_user_id") not in (
-        None,
-        current_user.id,
-    ):
-        raise HTTPException(status_code=404, detail="Project not found")
-    return project
+    project = require_project(get_storage().read_projects(), project_id, current_user)
+    return {**project, "access": access_summary(project, current_user)}
 
 
 @router.post("/projects", status_code=201)
@@ -227,7 +210,7 @@ async def delete_project(
     archived projects out of the main Proyectos grid."""
     storage = get_storage()
     projects = storage.read_projects()
-    project = _get_owned_project(projects, project_id, current_user)
+    project = _get_owned_project(projects, project_id, current_user, level="manage")
     project["status"] = "archived"
     storage.write_projects(projects)
     return project
@@ -252,7 +235,7 @@ async def link_basecamp_project(
 
     storage = get_storage()
     projects = storage.read_projects()
-    project = _get_owned_project(projects, project_id, current_user)
+    project = _get_owned_project(projects, project_id, current_user, level="edit")
 
     project["basecamp"] = {"account_id": str(account_id), "project_id": str(project_ref)}
     storage.write_projects(projects)
@@ -266,7 +249,7 @@ async def unlink_basecamp_project(
 ) -> dict[str, Any]:
     storage = get_storage()
     projects = storage.read_projects()
-    project = _get_owned_project(projects, project_id, current_user)
+    project = _get_owned_project(projects, project_id, current_user, level="edit")
 
     project["basecamp"] = None
     storage.write_projects(projects)
@@ -357,7 +340,7 @@ async def set_project_card_tables(
 
     storage = get_storage()
     projects = storage.read_projects()
-    project = _get_owned_project(projects, project_id, current_user)
+    project = _get_owned_project(projects, project_id, current_user, level="edit")
     if not project.get("basecamp"):
         raise HTTPException(status_code=501, detail="Este proyecto no tiene un proyecto de Basecamp vinculado.")
 
@@ -490,7 +473,7 @@ async def set_basecamp_publish_config(
     se persiste en silencio."""
     storage = get_storage()
     projects = storage.read_projects()
-    project = _get_owned_project(projects, project_id, current_user)
+    project = _get_owned_project(projects, project_id, current_user, level="edit")
 
     basecamp = project.get("basecamp")
     if not basecamp:
@@ -575,7 +558,7 @@ async def retry_basecamp_publication(
         return row
 
     projects = storage.read_projects()
-    project = _get_owned_project(projects, row.get("project_id"), current_user)
+    project = _get_owned_project(projects, row.get("project_id"), current_user, level="edit")
 
     basecamp = project.get("basecamp") or {}
     account_id = basecamp.get("account_id")
@@ -705,3 +688,124 @@ async def ingest_acta(
     content = body.get("actaContent")
     metadata = body.get("metadata")
     return await _ingest_event(client, "acta", project_name, content, metadata)
+
+
+# ---------------------------------------------------------------------------
+# Miembros y roles por proyecto (E-3). Ver app/services/access.py.
+# ---------------------------------------------------------------------------
+
+
+class MemberRequest(BaseModel):
+    email: str
+    role: ProjectRole = "viewer"
+
+
+class MemberRoleRequest(BaseModel):
+    role: ProjectRole
+
+
+class OwnerRequest(BaseModel):
+    email: str
+
+
+def _member_view(project: dict[str, Any]) -> dict[str, Any]:
+    owner = get_user_by_id(get_storage(), project["owner_user_id"]) if project.get("owner_user_id") else None
+    return {
+        "owner": {"userId": owner["id"], "email": owner["email"], "name": owner.get("name")} if owner else None,
+        "members": project.get("members") or [],
+    }
+
+
+def _user_by_email_or_404(email: str) -> dict[str, Any]:
+    user = get_user_by_email(get_storage(), email.strip())
+    if user is None:
+        raise ApiError(404, "user_email_not_found", "No account with that email", email=email.strip())
+    return user
+
+
+@router.get("/projects/{project_id}/members")
+async def list_members(
+    project_id: str,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> dict[str, Any]:
+    project = _get_owned_project(get_storage().read_projects(), project_id, current_user)
+    return _member_view(project)
+
+
+@router.post("/projects/{project_id}/members", status_code=201)
+async def add_member(
+    project_id: str,
+    body: MemberRequest,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> dict[str, Any]:
+    storage = get_storage()
+    projects = storage.read_projects()
+    project = _get_owned_project(projects, project_id, current_user, level="manage")
+    user = _user_by_email_or_404(body.email)
+    if user["id"] == project.get("owner_user_id"):
+        raise ApiError(409, "member_is_owner", "That user already owns the project")
+    members = project.setdefault("members", [])
+    if any(m.get("userId") == user["id"] for m in members):
+        raise ApiError(409, "member_already_exists", "That user is already a member", email=user["email"])
+    members.append({"userId": user["id"], "email": user["email"], "role": body.role})
+    storage.write_projects(projects)
+    return _member_view(project)
+
+
+@router.patch("/projects/{project_id}/members/{user_id}")
+async def update_member(
+    project_id: str,
+    user_id: str,
+    body: MemberRoleRequest,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> dict[str, Any]:
+    storage = get_storage()
+    projects = storage.read_projects()
+    project = _get_owned_project(projects, project_id, current_user, level="manage")
+    member = next((m for m in project.get("members") or [] if m.get("userId") == user_id), None)
+    if member is None:
+        raise ApiError(404, "member_not_found", "Member not found")
+    member["role"] = body.role
+    storage.write_projects(projects)
+    return _member_view(project)
+
+
+@router.delete("/projects/{project_id}/members/{user_id}")
+async def remove_member(
+    project_id: str,
+    user_id: str,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> dict[str, Any]:
+    storage = get_storage()
+    projects = storage.read_projects()
+    project = _get_owned_project(projects, project_id, current_user, level="manage")
+    before = len(project.get("members") or [])
+    project["members"] = [m for m in project.get("members") or [] if m.get("userId") != user_id]
+    if len(project["members"]) == before:
+        raise ApiError(404, "member_not_found", "Member not found")
+    storage.write_projects(projects)
+    return _member_view(project)
+
+
+@router.put("/projects/{project_id}/owner")
+async def transfer_owner(
+    project_id: str,
+    body: OwnerRequest,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> dict[str, Any]:
+    """Cambia el dueño. También sirve para que un admin asigne dueño a proyectos
+    antiguos sin owner_user_id. El dueño anterior queda como pm."""
+    storage = get_storage()
+    projects = storage.read_projects()
+    project = _get_owned_project(projects, project_id, current_user, level="manage")
+    user = _user_by_email_or_404(body.email)
+    previous = project.get("owner_user_id")
+    members = [m for m in project.get("members") or [] if m.get("userId") != user["id"]]
+    if previous and previous != user["id"]:
+        prev_user = get_user_by_id(storage, previous)
+        if prev_user and not any(m.get("userId") == previous for m in members):
+            members.append({"userId": previous, "email": prev_user["email"], "role": "pm"})
+    project["members"] = members
+    project["owner_user_id"] = user["id"]
+    storage.write_projects(projects)
+    return _member_view(project)
