@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests.helpers import add_member, signup
+
 from app.services import approvals
 
 API = {"Authorization": "Bearer test-api-key"}
@@ -20,8 +22,7 @@ def test_executor(monkeypatch):
 
 
 def _register(client, email):
-    resp = client.post("/auth/register", json={"email": email, "password": "supersecret1"})
-    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+    return signup(client, email)
 
 
 def _project(client, headers, name):
@@ -69,8 +70,8 @@ def test_proyecto_ajeno_responde_404_como_el_resto_de_projects(client, test_exec
     assert own.status_code == 200
 
 
-def test_id_inexistente_es_404(client):  # CP-002-12
-    resp = client.post("/approvals/appr_nope/approve", headers={"Authorization": "Bearer test-api-key"})
+def test_id_inexistente_es_404(client, admin):  # CP-002-12
+    resp = client.post("/approvals/appr_nope/approve", headers=admin)
     assert resp.status_code == 404
 
 
@@ -110,7 +111,7 @@ def test_historial_resolved_mas_reciente_primero_con_quien_resolvio(client, test
     assert client.post(f"/approvals/{primero['id']}/approve", headers=admin).status_code == 200
     assert client.post(f"/approvals/{segundo['id']}/reject", headers=admin).status_code == 200
 
-    resp = client.get("/approvals?status=resolved", headers=API)
+    resp = client.get("/approvals?status=resolved", headers=admin)
     assert resp.status_code == 200
     ids = [item["id"] for item in resp.json()]
     assert ids == [segundo["id"], primero["id"]]
@@ -122,7 +123,7 @@ def test_historial_respeta_limit(client, test_executor, admin):
     for tag in ("x", "y", "z"):
         item = approvals.create_pending("router_test", {"tag": tag}, tag)
         client.post(f"/approvals/{item['id']}/reject", headers=admin)
-    resp = client.get("/approvals?status=resolved&limit=2", headers=API)
+    resp = client.get("/approvals?status=resolved&limit=2", headers=admin)
     assert len(resp.json()) == 2
 
 
@@ -138,23 +139,12 @@ def test_resuelta_por_usuario_registra_su_email(client, test_executor, admin):
 # --- Quién puede resolver (E-1 / E-3) ---
 
 
-def test_api_key_no_resuelve_aprobaciones(client, test_executor):
+def test_api_key_no_llega_a_aprobaciones(client, test_executor):
     item = approvals.create_pending("router_test", {"tag": "k"}, "s")
     resp = client.post(f"/approvals/{item['id']}/approve", headers=API)
     assert resp.status_code == 403
-    assert resp.json()["code"] == "approval_requires_user"
+    assert resp.json()["code"] == "api_key_route_not_allowed"
     assert test_executor == []
-
-
-def test_api_key_resuelve_si_se_habilita(client, test_executor, monkeypatch):
-    from app.core.config import get_settings
-
-    monkeypatch.setenv("APPROVALS_ALLOW_API_KEY", "true")
-    get_settings.cache_clear()
-    item = approvals.create_pending("router_test", {"tag": "k"}, "s")
-    resp = client.post(f"/approvals/{item['id']}/approve", headers=API)
-    assert resp.status_code == 200
-    assert resp.json()["resolvedBy"] == "app-api-key"
 
 
 def test_miembro_no_resuelve_aprobaciones_globales(client, test_executor, admin):
@@ -172,7 +162,7 @@ def test_viewer_ve_pero_no_resuelve_aprobaciones_del_proyecto(client, test_execu
     owner = _register(client, "own@example.com")
     viewer = _register(client, "view@example.com")
     pid = _project(client, owner, "Compartido")
-    assert client.post(f"/projects/{pid}/members", json={"email": "view@example.com", "role": "viewer"}, headers=owner).status_code == 201
+    add_member(client, owner, pid, "view@example.com", "viewer", viewer)
     item = approvals.create_pending("router_test", {"tag": "v"}, "del proyecto", project_id=pid)
 
     listed = client.get("/approvals?status=pending", headers=viewer).json()

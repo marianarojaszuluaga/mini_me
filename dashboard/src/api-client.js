@@ -92,6 +92,27 @@ export default class ApiClient {
     return this.request(`/projects/${projectId}`, { method: "DELETE" });
   }
 
+  startOAuth(provider) {
+    return this.request(`/auth-profiles/oauth/${provider}/start`, { method: "POST" });
+  }
+
+  // Invitaciones a la plataforma (solo admin)
+  listInvitations() {
+    return this.request("/invitations");
+  }
+
+  createInvitation(email, role) {
+    return this.request("/invitations", { method: "POST", body: JSON.stringify({ email, role }) });
+  }
+
+  revokeInvitation(invitationId) {
+    return this.request(`/invitations/${invitationId}`, { method: "DELETE" });
+  }
+
+  revokeProjectInvitation(projectId, invitationId) {
+    return this.request(`/projects/${projectId}/invitations/${invitationId}`, { method: "DELETE" });
+  }
+
   // Miembros y roles por proyecto (E-1 / E-3)
   getProjectMembers(projectId) {
     return this.request(`/projects/${projectId}/members`);

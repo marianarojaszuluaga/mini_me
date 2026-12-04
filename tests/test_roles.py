@@ -6,13 +6,15 @@ import asyncio
 
 import pytest
 
+from app.core.storage import get_storage
+
+from tests.helpers import add_member, signup
+
 API = {"Authorization": "Bearer test-api-key"}
 
 
 def _register(client, email):
-    resp = client.post("/auth/register", json={"email": email, "password": "supersecret1"})
-    assert resp.status_code in (200, 201), resp.text
-    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+    return signup(client, email)
 
 
 @pytest.fixture
@@ -21,8 +23,7 @@ def team(client):
     users = {name: _register(client, f"{name}@example.com") for name in ("admin", "owner", "pm", "viewer", "outsider")}
     pid = client.post("/projects", json={"name": "Equipo"}, headers=users["owner"]).json()["id"]
     for name in ("pm", "viewer"):
-        resp = client.post(f"/projects/{pid}/members", json={"email": f"{name}@example.com", "role": name}, headers=users["owner"])
-        assert resp.status_code == 201, resp.text
+        add_member(client, users["owner"], pid, f"{name}@example.com", name, users[name])
     return users, pid
 
 
@@ -80,7 +81,12 @@ def test_gestion_de_miembros(client, team):
     assert members["owner"]["email"] == "owner@example.com"
     viewer_id = next(m["userId"] for m in members["members"] if m["role"] == "viewer")
 
-    assert client.post(f"/projects/{pid}/members", json={"email": "nadie@example.com", "role": "pm"}, headers=owner).json()["code"] == "user_email_not_found"
+    # Invitar responde igual exista o no la cuenta (anti-enumeración).
+    sin_cuenta = client.post(f"/projects/{pid}/members", json={"email": "nadie@example.com", "role": "pm"}, headers=owner)
+    con_cuenta = client.post(f"/projects/{pid}/members", json={"email": "outsider@example.com", "role": "pm"}, headers=owner)
+    assert sin_cuenta.status_code == con_cuenta.status_code == 201
+    assert set(sin_cuenta.json()) == set(con_cuenta.json())
+    assert {i["email"] for i in con_cuenta.json()["invitations"]} == {"nadie@example.com", "outsider@example.com"}
     assert client.post(f"/projects/{pid}/members", json={"email": "pm@example.com", "role": "pm"}, headers=owner).json()["code"] == "member_already_exists"
     assert client.post(f"/projects/{pid}/members", json={"email": "owner@example.com", "role": "pm"}, headers=owner).json()["code"] == "member_is_owner"
     assert client.post(f"/projects/{pid}/members", json={"email": "x@example.com", "role": "admin"}, headers=owner).status_code == 422
@@ -90,6 +96,14 @@ def test_gestion_de_miembros(client, team):
     assert client.delete(f"/projects/{pid}/members/{viewer_id}", headers=owner).status_code == 200
     assert client.get(f"/projects/{pid}", headers=users["viewer"]).status_code == 404
     assert client.delete(f"/projects/{pid}/members/{viewer_id}", headers=owner).json()["code"] == "member_not_found"
+
+
+def test_transferir_dueno_solo_a_un_miembro(client, team):
+    users, pid = team
+    resp = client.put(f"/projects/{pid}/owner", json={"email": "outsider@example.com"}, headers=users["owner"])
+    assert resp.json()["code"] == "member_not_found"
+    resp = client.put(f"/projects/{pid}/owner", json={"email": "nadie@example.com"}, headers=users["owner"])
+    assert resp.json()["code"] == "member_not_found"
 
 
 def test_transferir_dueno_deja_al_anterior_como_pm(client, team):
@@ -104,7 +118,11 @@ def test_transferir_dueno_deja_al_anterior_como_pm(client, team):
 
 def test_proyecto_antiguo_sin_dueno_solo_admin_y_acceso_tecnico(client, team):
     users, _ = team
-    legacy = client.post("/projects", json={"name": "Antiguo"}, headers=API).json()["id"]
+    storage = get_storage()
+    projects = storage.read_projects()
+    projects.append({"id": "legacy-1", "name": "Antiguo", "status": "active"})  # sin owner_user_id
+    storage.write_projects(projects)
+    legacy = "legacy-1"
     assert client.get(f"/projects/{legacy}", headers=users["owner"]).status_code == 404
     assert client.get(f"/projects/{legacy}", headers=users["admin"]).status_code == 200
     assert client.put(f"/projects/{legacy}/owner", json={"email": "owner@example.com"}, headers=users["admin"]).status_code == 200
@@ -127,7 +145,7 @@ def test_memoria_de_mar_solo_admin_escribe(client, team):
     assert resp.status_code == 403
     assert resp.json()["code"] == "forbidden_admin_only"
     assert client.post("/mar/memory", json=body, headers=users["admin"]).status_code == 201
-    assert client.post("/mar/memory", json=body, headers=API).status_code == 201
+    assert client.post("/mar/memory", json=body, headers=API).json()["code"] == "api_key_route_not_allowed"
     assert client.get("/mar/memory", headers=users["pm"]).status_code == 200
 
 
@@ -154,3 +172,45 @@ def test_jarvis_no_lee_proyectos_ajenos(client, team):
     assert allowed["found"] is True
     technical = asyncio.run(tools.dispatch_tool("read_project_brain", {"project_id": pid}, user=None))
     assert technical["found"] is True
+
+
+# --- App API Key: solo rutas de integración ---
+
+
+def test_api_key_solo_abre_rutas_de_integracion(client, team, monkeypatch):
+    users, pid = team
+    for method, path in [("get", "/projects"), ("get", f"/projects/{pid}"), ("get", "/agents"), ("get", "/approvals")]:
+        resp = getattr(client, method)(path, headers=API)
+        assert resp.status_code == 403, path
+        assert resp.json()["code"] == "api_key_route_not_allowed"
+
+    async def fake_ingest(client_, event_type, project_name, content, metadata, current_user=None):
+        return {"ok": True, "user": current_user}
+
+    import app.routers.projects as projects_router
+
+    monkeypatch.setattr(projects_router, "_ingest_event", fake_ingest)
+    resp = client.post("/brain/ingest-acta", json={"projectName": "X", "actaContent": "y"}, headers=API)
+    assert resp.status_code == 200
+    assert resp.json() == {"ok": True, "user": None}
+
+
+def test_ingesta_con_sesion_no_escribe_en_proyecto_ajeno(client, team):
+    users, pid = team
+    name = client.get(f"/projects/{pid}", headers=users["owner"]).json()["name"]
+    resp = client.post("/brain/ingest-event", json={"projectName": name, "content": "x"}, headers=users["outsider"])
+    assert resp.status_code == 404
+    resp = client.post("/brain/ingest-event", json={"projectName": name, "content": "x"}, headers=users["viewer"])
+    assert resp.status_code == 404
+
+
+def test_orchestrator_y_oauth_solo_admin(client, team):
+    users, _ = team
+    assert client.get("/orchestrator/health").status_code == 200
+    assert client.get("/orchestrator/system/state").status_code == 401
+    assert client.get("/orchestrator/system/state", headers=users["pm"]).json()["code"] == "forbidden_admin_only"
+    assert client.get("/orchestrator/tools", headers=users["admin"]).status_code == 200
+    assert client.post("/auth-profiles/oauth/github/start", headers=users["pm"]).json()["code"] == "forbidden_admin_only"
+    assert client.get("/auth-profiles/oauth/github/start?app_key=test-api-key").status_code == 405
+    resp = client.post("/auth-profiles", json={"provider": "github", "account": "x", "access_token": "t"}, headers=users["pm"])
+    assert resp.json()["code"] == "forbidden_admin_only"

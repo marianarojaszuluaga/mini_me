@@ -10,12 +10,13 @@ import ast
 import json
 from pathlib import Path
 
+from tests.helpers import signup
 from app.core.errors import FALLBACK_CODE, PATTERNS, STATIC_CODES, resolve_code
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 LOCALES = ROOT / "dashboard" / "src" / "i18n" / "locales"
-AUTH = {"Authorization": "Bearer test-api-key"}
+API_KEY = {"Authorization": "Bearer test-api-key"}
 
 # Constructor → posición del mensaje entre los argumentos.
 MESSAGE_ARG = {"HTTPException": 1, "AuthError": 1, "ApprovalError": 1, "BasecampError": 0, "ToolError": 0}
@@ -93,13 +94,14 @@ def test_patron_extrae_parametros():
 
 
 def test_respuesta_http_incluye_code_y_params(client):
-    resp = client.get("/projects/no-existe", headers=AUTH)
+    resp = client.get("/projects/no-existe", headers=signup(client, "admin@example.com"))
     assert resp.status_code == 404
     assert resp.json() == {"detail": "Project not found", "code": "project_not_found", "params": {}}
 
 
 def test_validacion_y_ruta_inexistente_tienen_codigo(client):
-    assert client.get("/ruta-que-no-existe", headers=AUTH).json()["code"] == "not_found"
-    resp = client.post("/jarvis/chat", json={}, headers=AUTH)
+    auth = signup(client, "admin@example.com")
+    assert client.get("/ruta-que-no-existe", headers=auth).json()["code"] == "not_found"
+    resp = client.post("/jarvis/chat", json={}, headers=auth)
     assert resp.status_code == 422
     assert resp.json()["code"] == "validation_error"

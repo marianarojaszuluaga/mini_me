@@ -145,10 +145,15 @@
   font-size: 0.85rem;
   padding: 0;
 }
-.landing-appkey {
-  margin-top: 16px;
+.landing-invite-note,
+.landing-invite-only {
   font-size: 0.85rem;
+  color: hsl(var(--text-2));
+  margin: 0 0 12px;
 }
-.landing-appkey form {
-  margin-top: 8px;
+.landing-invite-only {
+  margin: 8px 0 0;
+}
+.landing-access-card input[readonly] {
+  color: hsl(var(--text-2));
 }

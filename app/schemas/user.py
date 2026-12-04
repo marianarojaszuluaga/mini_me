@@ -61,17 +61,26 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     name: str | None = None
+    # Registro cerrado: obligatorio salvo para la primera cuenta de la instalación.
+    invitation_token: str | None = None
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    # Quien ya tenía cuenta y abre un enlace de invitación la acepta al entrar.
+    invitation_token: str | None = None
 
 
 class GoogleLoginRequest(BaseModel):
     # Google Identity Services id_token (JWT) from the frontend's "Continuar
     # con Google" button — verified server-side against Google's public keys.
     id_token: str
+    invitation_token: str | None = None
+
+
+class InvitationTokenRequest(BaseModel):
+    token: str
 
 
 class TokenResponse(BaseModel):

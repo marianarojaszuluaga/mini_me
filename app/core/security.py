@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import Settings, get_settings
+from app.core.errors import ApiError
 
 # auto_error=False so a missing header surfaces as our own 401 message
 # instead of FastAPI's generic "Not authenticated".
@@ -56,7 +57,12 @@ async def authenticate_token(
     return token
 
 
+def is_api_key(token: str | None, settings: Settings) -> bool:
+    return bool(token) and any(_timing_safe_equal(token, key) for key in settings.allowed_api_keys)
+
+
 async def authenticate_api_key_or_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     settings: Settings = Depends(get_settings),
 ) -> str:
@@ -73,10 +79,11 @@ async def authenticate_api_key_or_user(
     only gates access, it doesn't identify who's calling.
     """
     if credentials is not None and credentials.credentials:
-        allowed_keys = settings.allowed_api_keys
-        if allowed_keys and any(
-            _timing_safe_equal(credentials.credentials, key) for key in allowed_keys
-        ):
+        if is_api_key(credentials.credentials, settings):
+            # La App API Key es para máquinas (Apps Script, n8n...), no para personas:
+            # solo abre las rutas de integración de API_KEY_ROUTES.
+            if (request.method.upper(), request.url.path.rstrip("/")) not in settings.api_key_routes:
+                raise ApiError(403, "api_key_route_not_allowed", "The App API Key is only valid for integration routes")
             return credentials.credentials
 
         # Not a valid API key — try it as a user JWT instead.

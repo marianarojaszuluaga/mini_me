@@ -25,4 +25,6 @@ async def health() -> dict[str, str | bool]:
         "storage": "vercel-kv" if storage.using_kv else "filesystem",
         # Solo un booleano: nunca se expone el secreto ni su longitud.
         "userSessions": not settings.jwt_secret_blocked,
+        # Instalación nueva sin cuentas: el dashboard ofrece crear la primera (admin).
+        "setupRequired": not storage.read_users(),
     }

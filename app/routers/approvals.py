@@ -61,8 +61,7 @@ def _get_visible_or_404(approval_id: str, current_user: User | None) -> dict[str
 
 def _require_resolver(item: dict[str, Any], current_user: User | None) -> None:
     """Resolver = decidir. Exige una persona con permiso: admin para acciones
-    globales, editor (owner/pm) para las de un proyecto. La App API Key no
-    resuelve salvo APPROVALS_ALLOW_API_KEY=true (integraciones heredadas)."""
+    globales, editor (owner/pm) para las de un proyecto. La App API Key nunca resuelve."""
     if can_resolve_approval(item, current_user):
         return
     if current_user is None:

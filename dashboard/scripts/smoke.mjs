@@ -1,5 +1,8 @@
 // Smoke test de navegador (E-6). Requiere backend en API_URL y dashboard en APP_URL.
-// Prepara datos por API (admin, dueño, viewer, un proyecto) y comprueba en Chromium:
+// Necesita una instalación vacía (STORAGE_DIR nuevo): la primera cuenta es admin.
+// Prepara datos por API (admin, dueño invitado, un proyecto) y comprueba en Chromium:
+//   - el viewer crea su cuenta desde el enlace de invitación (email fijo, token fuera de la URL);
+//   - sin invitación solo se puede iniciar sesión, y no hay opción de App API Key;
 //   - el dueño ve "Archivar" y puede gestionar miembros;
 //   - el viewer ve el proyecto en solo lectura (sin Archivar, sin Reconciliar);
 //   - a 375 px no hay scroll horizontal;
@@ -26,8 +29,10 @@ async function call(path, { token, method = "GET", body } = {}) {
   return data;
 }
 
-const register = async (name) =>
-  (await call("/auth/register", { method: "POST", body: { email: `${name}-${stamp}@example.com`, password: "supersecret1" } })).access_token;
+const emailOf = (name) => `${name}-${stamp}@example.com`;
+const register = async (name, invitation_token) =>
+  (await call("/auth/register", { method: "POST", body: { email: emailOf(name), password: "supersecret1", invitation_token } })).access_token;
+const tokenOf = (inviteUrl) => new URL(inviteUrl).searchParams.get("invite");
 
 const failures = [];
 const check = (ok, message) => {
@@ -35,13 +40,48 @@ const check = (ok, message) => {
   if (!ok) failures.push(message);
 };
 
-await register("admin"); // el primer registro de una instalación nueva es admin
-const owner = await register("owner");
-const viewer = await register("viewer");
+// Instalación nueva: la primera cuenta es admin. Después, registro solo por invitación.
+const admin = await register("admin");
+const ownerInvite = await call("/invitations", { token: admin, method: "POST", body: { email: emailOf("owner"), role: "member" } });
+const owner = await register("owner", tokenOf(ownerInvite.inviteUrl));
 const project = await call("/projects", { token: owner, method: "POST", body: { name: `Smoke ${stamp}` } });
-await call(`/projects/${project.id}/members`, { token: owner, method: "POST", body: { email: `viewer-${stamp}@example.com`, role: "viewer" } });
+const viewerInvite = await call(`/projects/${project.id}/members`, { token: owner, method: "POST", body: { email: emailOf("viewer"), role: "viewer" } });
 
 const browser = await chromium.launch();
+
+// El viewer entra por su enlace de invitación (UI real) y crea su cuenta.
+let viewer;
+{
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: "es-ES" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto(viewerInvite.inviteUrl.replace(/^https?:\/\/[^/]+/, APP));
+  await page.locator(".landing-invite-note", { hasText: project.name }).waitFor();
+  check(!page.url().includes("invite="), "invitación: el token se quita de la barra de direcciones");
+  const emailInput = page.locator(".landing-access-card input[readonly]");
+  check((await emailInput.inputValue()) === emailOf("viewer") && (await emailInput.getAttribute("readonly")) !== null, "invitación: email fijo");
+  check((await page.locator(".landing-appkey").count()) === 0, "login: sin opción de App API Key");
+  await page.locator(".landing-access-card input[type=text]").first().fill("Viewer Smoke");
+  await page.locator(".landing-access-card input[type=password]").fill("supersecret1");
+  await page.locator(".landing-access-card form button[type=submit]").click();
+  await page.locator(".sidebar-nav-item").first().waitFor({ state: "attached" });
+  viewer = await page.evaluate(() => localStorage.getItem("ORQ_APP_KEY"));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/after-invite-signup-375.png` });
+  check(errors.length === 0, `invitación: sin errores JS ${errors.join(" | ")}`);
+  await context.close();
+}
+
+// Sin invitación: solo "Iniciar sesión" y el aviso de acceso por invitación.
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES" });
+  const page = await context.newPage();
+  await page.goto(APP);
+  await page.locator(".landing-invite-only").waitFor();
+  check((await page.locator(".landing-switch-link").count()) === 0, "login: sin enlace para registrarse");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/landing-login-only.png`, fullPage: false });
+  await context.close();
+}
 
 async function openProject(token, viewport, label) {
   const context = await browser.newContext({ viewport, locale: "es-ES" });

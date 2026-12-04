@@ -100,10 +100,9 @@ class Settings(BaseSettings):
     # diga otra cosa. Sirve para promover cuentas que ya existían. La primera
     # cuenta registrada es admin automáticamente.
     ADMIN_EMAILS: str = ""
-    # Las aprobaciones son decisiones humanas: por defecto la App API Key (acceso
-    # técnico, sin persona detrás) no puede aprobar ni rechazar. Solo para
-    # migraciones o automatizaciones controladas.
-    APPROVALS_ALLOW_API_KEY: bool = False
+    # Rutas que acepta la App API Key ("MÉTODO /ruta", separadas por coma). Es para
+    # integraciones servidor a servidor; las personas entran siempre con su cuenta.
+    API_KEY_ROUTES: str = "POST /brain/ingest-acta,POST /brain/ingest-event"
 
     # Real OAuth Auth Profiles (SPEC_JARVIS.md §11, resolved 2026-08-14):
     # each provider needs an OAuth App registered by Mariana (GitHub OAuth
@@ -142,6 +141,15 @@ class Settings(BaseSettings):
         return {e.strip().lower() for e in self.ADMIN_EMAILS.split(",") if e.strip()}
 
     @property
+    def api_key_routes(self) -> set[tuple[str, str]]:
+        routes = set()
+        for item in self.API_KEY_ROUTES.split(","):
+            parts = item.strip().split(None, 1)
+            if len(parts) == 2:
+                routes.add((parts[0].upper(), parts[1].strip().rstrip("/")))
+        return routes
+
+    @property
     def jwt_secret_is_insecure(self) -> bool:
         """Secreto por defecto o corto (<32 bytes): con él cualquiera puede firmar sesiones."""
         secret = self.JWT_SECRET
@@ -152,10 +160,14 @@ class Settings(BaseSettings):
         """Fuera de desarrollo (o en cualquier despliegue de Vercel, que define VERCEL_ENV
         aunque NODE_ENV quede en su valor por defecto) un secreto inseguro bloquea
         las sesiones de usuario. La App API Key sigue funcionando."""
+        return self.is_deployed and self.jwt_secret_is_insecure
+
+    @property
+    def is_deployed(self) -> bool:
+        """Fuera de development, o en Vercel (define VERCEL_ENV aunque NODE_ENV quede por defecto)."""
         import os
 
-        deployed = self.environment != "development" or bool(os.getenv("VERCEL_ENV"))
-        return deployed and self.jwt_secret_is_insecure
+        return self.environment != "development" or bool(os.getenv("VERCEL_ENV"))
 
     @property
     def cors_origins(self) -> list[str]:

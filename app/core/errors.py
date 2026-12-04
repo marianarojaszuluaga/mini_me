@@ -45,7 +45,6 @@ STATIC_CODES: dict[str, str] = {
     "No token provided": "auth_required",
     "Invalid token": "auth_invalid_token",
     "Invalid or expired token": "auth_invalid_token",
-    "Invalid app_key": "auth_invalid_token",
     "Server misconfigured: no API keys configured": "server_misconfigured",
     "Email already registered": "email_taken",
     "Invalid email or password": "invalid_credentials",

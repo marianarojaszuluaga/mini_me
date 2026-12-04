@@ -14,10 +14,16 @@ import AppShell from "./components/AppShell.jsx";
 import Landing from "./pages/Landing.jsx";
 import { applyStoredAppearance } from "./components/Settings/SettingsModal.jsx";
 import i18n from "./i18n/index.js";
+import { inviteToken } from "./invite.js";
 
 const STORAGE_KEY = "ORQ_APP_KEY";
 
 applyStoredAppearance();
+
+// Con un enlace de invitación se pasa por la pantalla de acceso aunque haya sesión:
+// ahí se elige crear cuenta o entrar (y la invitación se acepta al entrar).
+const STARTED_WITH_INVITE = !!inviteToken();
+if (STARTED_WITH_INVITE) localStorage.removeItem(STORAGE_KEY);
 
 export default function App() {
   const [appKey, setAppKey] = useState(localStorage.getItem(STORAGE_KEY) || "");
@@ -66,7 +72,6 @@ export default function App() {
     return (
       <Landing
         onAuthenticated={(token) => enterWithToken(token)}
-        onUseAppKey={enterWithToken}
         externalError={loginError}
       />
     );

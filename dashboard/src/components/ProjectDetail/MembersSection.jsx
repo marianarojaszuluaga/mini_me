@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import DestructiveActionModal from "../Modal/DestructiveActionModal.jsx";
 import { AlertIcon } from "../icons.jsx";
+import { formatDateTime } from "../../i18n/domain.js";
+import InviteLink from "./InviteLink.jsx";
 
 const ROLES = ["pm", "viewer"];
 
@@ -24,6 +26,7 @@ export default function MembersSection({ api, project, canManage, onProjectUpdat
   const [role, setRole] = useState("viewer");
   const [busy, setBusy] = useState(false);
   const [transferTo, setTransferTo] = useState(null);
+  const [lastInvite, setLastInvite] = useState(null); // { email, url } — el enlace solo se ve una vez
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +56,16 @@ export default function MembersSection({ api, project, canManage, onProjectUpdat
   const handleAdd = async (event) => {
     event.preventDefault();
     if (!email.trim()) return;
-    if (await run(() => api.addProjectMember(project.id, email.trim(), role))) setEmail("");
+    let created = null;
+    const ok = await run(async () => {
+      const result = await api.addProjectMember(project.id, email.trim(), role);
+      created = { email: result.invitation.email, url: result.inviteUrl };
+      return result;
+    });
+    if (ok) {
+      setLastInvite(created);
+      setEmail("");
+    }
   };
 
   const handleTransfer = async () => {
@@ -112,9 +124,35 @@ export default function MembersSection({ api, project, canManage, onProjectUpdat
               )}
             </li>
           ))}
-          {data.members.length === 0 && <li className="pd-meta">{t("projectDetail.members.empty")}</li>}
+          {data.members.length === 0 && (data.invitations || []).length === 0 && <li className="pd-meta">{t("projectDetail.members.empty")}</li>}
+          {(data.invitations || []).map((inv) => (
+            <li key={inv.id} className="pd-member-row pd-member-pending">
+              <span className="pd-member-email">
+                {inv.email}
+                <span className="pd-meta">
+                  {" · "}
+                  {t("projectDetail.members.pendingUntil", { date: formatDateTime(inv.expiresAt) })}
+                </span>
+              </span>
+              <span className="pd-member-actions">
+                <span className="pd-role-badge">{t(`projectDetail.members.roles.${inv.role}`)}</span>
+                {canManage && (
+                  <button
+                    type="button"
+                    className="btn-link pd-member-remove"
+                    disabled={busy}
+                    onClick={() => run(() => api.revokeProjectInvitation(project.id, inv.id))}
+                  >
+                    {t("projectDetail.members.revoke")}
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
         </ul>
       ) : null}
+
+      {lastInvite && <InviteLink email={lastInvite.email} url={lastInvite.url} onDone={() => setLastInvite(null)} />}
 
       {canManage && (
         <form className="pd-members-add" onSubmit={handleAdd}>
@@ -132,7 +170,7 @@ export default function MembersSection({ api, project, canManage, onProjectUpdat
             ))}
           </select>
           <button type="submit" className="btn-primary" disabled={busy || !email.trim()}>
-            {t("projectDetail.members.add")}
+            {t("projectDetail.members.invite")}
           </button>
         </form>
       )}

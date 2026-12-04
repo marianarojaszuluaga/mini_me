@@ -1044,3 +1044,47 @@
 .pd-members-add input {
   flex: 1 1 200px;
 }
+
+/* Invitaciones (registro cerrado) */
+.pd-member-pending .pd-member-email {
+  color: hsl(var(--ds-gray-900));
+}
+
+.invite-link {
+  margin: var(--space-2x) 0;
+  padding: var(--space-2x) var(--space-3x);
+  border-radius: var(--radius-material-base);
+  box-shadow: var(--shadow-border-base);
+}
+
+.invite-link-title {
+  margin: 0 0 var(--space-1x);
+  font-weight: 600;
+  color: hsl(var(--ds-gray-1000));
+}
+
+.invite-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2x);
+  margin-top: var(--space-2x);
+}
+
+.invite-link-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-2x);
+  border: none;
+  border-radius: var(--radius-material-small);
+  box-shadow: var(--shadow-border-base);
+  background: hsl(var(--ds-background-100));
+  color: hsl(var(--ds-gray-1000));
+  font-size: 12px;
+}
+
+.invite-link-row .btn-primary,
+.invite-link-row .btn-link {
+  min-height: 44px;
+}

@@ -31,16 +31,21 @@
     "googleButton": "Continue with Google",
     "googleNotConfigured": "Google login isn't configured on this server",
     "googleLoading": "Loading Google...",
-    "switchToRegister": "Don't have an account? Create one",
-    "switchToLogin": "Already have an account? Sign in",
-    "orAppKey": "Prefer to sign in with your App API Key?",
-    "appKeyPlaceholder": "App API Key",
+    "switchToRegister": "Create my account with this invitation",
+    "switchToLogin": "I already have an account: sign in",
     "errors": {
       "invalidEmail": "Enter a valid email address.",
       "passwordTooShort": "Password must be at least 8 characters.",
       "nameRequired": "Enter your name."
     },
-    "googleAuthFailed": "Could not sign in with Google"
+    "googleAuthFailed": "Could not sign in with Google",
+    "setupTitle": "Create the administrator account",
+    "setupBody": "This is a new installation: this first account will manage the rest.",
+    "inviteOnly": "No account? Access is by invitation only: ask your team for a link.",
+    "invite": {
+      "toProject": "You were invited to the project \"{{project}}\" as {{role}}.",
+      "toPlatform": "You were invited to Mini me."
+    }
   },
   "sidebar": {
     "brandName": "Mar en internet",
@@ -194,7 +199,8 @@
         "label": "Basecamp",
         "sub": "Projects + sprints (linked to tasks)"
       }
-    }
+    },
+    "adminOnly": "Connected accounts belong to the whole organization: only an admin can connect or add them."
   },
   "marMemory": {
     "title": "Mar's Memory",
@@ -600,12 +606,14 @@
       "email": "Person's email",
       "emailPlaceholder": "person@company.com",
       "role": "Role",
-      "add": "Add",
       "transferTitle": "Transfer the project",
       "transferBody": "{{email}} will become the owner of \"{{name}}\". You will stay as PM and will no longer be able to manage members or archive it.",
       "transferVerify": "Type the email to confirm",
       "transferConfirm": "Transfer",
-      "transferBand": "Changes who controls the project"
+      "transferBand": "Changes who controls the project",
+      "invite": "Invite",
+      "revoke": "Revoke",
+      "pendingUntil": "invitation pending until {{date}}"
     }
   },
   "phases": {
@@ -722,6 +730,26 @@
     "approval_requires_user": "Approvals must be resolved by a person: sign in with your account, not the App API Key.",
     "approval_requires_admin": "This approval is not tied to a project: only an admin can resolve it.",
     "approval_forbidden": "Your role in this project does not allow resolving this approval.",
-    "server_misconfigured_jwt": "Sign-in is disabled: JWT_SECRET is not configured on the server (at least 32 characters). Tell whoever manages the deployment."
+    "server_misconfigured_jwt": "Sign-in is disabled: JWT_SECRET is not configured on the server (at least 32 characters). Tell whoever manages the deployment.",
+    "invitation_invalid": "This invitation link is invalid, already used or expired. Ask whoever invited you for a new one.",
+    "invitation_not_found": "That invitation is no longer pending.",
+    "invitation_use_login": "You already have an account with that email: sign in to accept the invitation.",
+    "registration_invite_only": "Sign-up is by invitation only. Ask your team for a link.",
+    "setup_requires_admin_emails": "ADMIN_EMAILS must be set on the server before creating the first account.",
+    "api_key_route_not_allowed": "The App API Key is only for integrations (for example, sending meeting notes). Sign in with your account."
+  },
+  "invites": {
+    "created": "Invitation created for {{email}}",
+    "howTo": "Copy the link and send it through the channel you use with that person. It is only shown now and expires in 7 days.",
+    "linkLabel": "Invitation link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "done": "Done",
+    "platformTitle": "Invite to the platform",
+    "platformHelp": "For people who don't have a project yet. To add someone to a project, invite them from the project's Members tab.",
+    "roles": {
+      "member": "Member",
+      "admin": "Admin"
+    }
   }
 }

@@ -26,7 +26,7 @@ from app.schemas.user import User
 from app.services import auth_profiles
 from app.services.auth_service import get_current_user_optional
 from app.services.repositories import get_adapter
-from app.services.access import project_guard
+from app.services.access import project_guard, require_admin_user
 
 router = APIRouter(dependencies=[Depends(authenticate_api_key_or_user)])
 
@@ -60,7 +60,7 @@ async def list_auth_profiles(
     return [p.to_public_dict() for p in profiles]
 
 
-@router.post("/auth-profiles", status_code=201)
+@router.post("/auth-profiles", status_code=201, dependencies=[Depends(require_admin_user())])
 async def create_auth_profile(
     body: AuthProfileCreateRequest,
     current_user: User | None = Depends(get_current_user_optional),
@@ -77,7 +77,7 @@ async def create_auth_profile(
     return profile.to_public_dict()
 
 
-@router.delete("/auth-profiles/{profile_id}")
+@router.delete("/auth-profiles/{profile_id}", dependencies=[Depends(require_admin_user())])
 async def delete_auth_profile(profile_id: str) -> dict[str, Any]:
     deleted = auth_profiles.delete_auth_profile(profile_id)
     if not deleted:

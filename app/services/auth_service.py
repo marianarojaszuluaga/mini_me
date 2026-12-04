@@ -78,6 +78,30 @@ def get_user_by_id(storage: Storage, user_id: str) -> dict[str, Any] | None:
     return _find_user(storage.read_users(), id=user_id)
 
 
+def registration_check(storage: Storage, email: str, invitation_token: str | None, settings: Settings) -> dict[str, Any] | None:
+    """Registro cerrado. Devuelve la invitación a aplicar, o None si es la primera
+    cuenta de una instalación nueva (que será admin).
+
+    - Sin usuarios todavía: se permite crear la primera cuenta. Si ADMIN_EMAILS está
+      definido, solo con uno de esos emails; en un despliegue es obligatorio
+      definirlo, para que no sea admin quien llegue primero a la URL.
+    - Con usuarios: hace falta una invitación abierta para ese mismo email.
+    Las respuestas no dicen si el email ya tiene cuenta.
+    """
+    from app.services import invitations
+
+    if not storage.read_users():
+        allowed = settings.admin_emails
+        if settings.is_deployed and not allowed:
+            raise ApiError(403, "setup_requires_admin_emails", "Set ADMIN_EMAILS before creating the first account")
+        if allowed and email.lower() not in allowed:
+            raise ApiError(403, "registration_invite_only", "Registration requires an invitation")
+        return None
+    if not invitation_token:
+        raise ApiError(403, "registration_invite_only", "Registration requires an invitation")
+    return invitations.require_open(invitation_token, email)
+
+
 def create_user(
     storage: Storage,
     email: str,
@@ -107,9 +131,15 @@ def create_user(
     return user
 
 
+# Hash de relleno: si el email no existe se verifica igual contra él, para que la
+# respuesta tarde lo mismo y el tiempo no delate qué emails tienen cuenta.
+_DUMMY_HASH = bcrypt.hashpw(b"not-a-real-password", bcrypt.gensalt()).decode("ascii")
+
+
 def authenticate_with_password(storage: Storage, email: str, password: str) -> User:
     record = get_user_by_email(storage, email)
     if not record or not record.get("password_hash"):
+        verify_password(password, _DUMMY_HASH)
         raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
     if not verify_password(password, record["password_hash"]):
         raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
@@ -148,7 +178,9 @@ def verify_google_id_token(id_token_str: str, settings: Settings) -> dict[str, A
     return claims
 
 
-def login_or_create_google_user(storage: Storage, claims: dict[str, Any]) -> User:
+def login_or_create_google_user(
+    storage: Storage, claims: dict[str, Any], invitation_token: str | None = None, settings: Settings | None = None
+) -> User:
     google_id = claims.get("sub")
     email = (claims.get("email") or "").lower()
     if not google_id or not email:
@@ -159,6 +191,9 @@ def login_or_create_google_user(storage: Storage, claims: dict[str, Any]) -> Use
     )
     if record:
         if not record.get("google_id"):
+            # Solo se vincula Google a una cuenta existente si Google verificó ese email.
+            if not claims.get("email_verified"):
+                raise AuthError(status.HTTP_401_UNAUTHORIZED, "Invalid Google token")
             record["google_id"] = google_id
             users = storage.read_users()
             for u in users:
@@ -167,12 +202,19 @@ def login_or_create_google_user(storage: Storage, claims: dict[str, Any]) -> Use
             storage.write_users(users)
         return User(**record)
 
-    return create_user(
+    # Cuenta nueva con Google: mismas reglas que el registro (invitación o primera cuenta).
+    invitation = registration_check(storage, email, invitation_token, settings or get_settings())
+    user = create_user(
         storage,
         email=email,
         name=claims.get("name"),
         google_id=google_id,
     )
+    if invitation is not None:
+        from app.services import invitations
+
+        invitations.accept(invitation_token, user.id, user.email)
+    return User(**get_user_by_id(storage, user.id))
 
 
 def _require_safe_jwt_secret(settings: Settings) -> None:
