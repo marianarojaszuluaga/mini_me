@@ -50,7 +50,8 @@ const ICONS = {
   integrations: IntegrationsIcon,
   team: svg(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.5 2.4 3.5 5.2" /></>),
   security: svg(<><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></>),
-  language: svg(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></>),
+  // Idioma, tema y color: una paleta con su pincel de color elegido.
+  language: svg(<><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10" cy="7" r="1.2" /><circle cx="15" cy="7.5" r="1.2" /></>),
   metrics: svg(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
 };
 
@@ -64,6 +65,11 @@ const WHY = ["scattered", "evidence", "reporting", "control"];
 const FOR = ["pm", "lead", "team"];
 const FOR_ICONS = { pm: "health", lead: "metrics", team: "team" };
 const STEPS = ["connect", "reconcile", "approve"];
+// Footer: el mapa de la página, agrupado por lo que la persona quiere hacer.
+const FOOTER_LINKS = [
+  ["product", [["why", "#por-que"], ["for", "#para-quien"], ["how", "#como-funciona"], ["features", "#funciones"]]],
+  ["start", [["video", "#video"], ["request", "#solicitar"], ["enter", "#acceso"]]],
+];
 
 // Datos de ejemplo del mock: mismas clases y mismos textos que la vista real de Proyectos.
 const DEMO_PROJECTS = [
@@ -219,14 +225,149 @@ function StepPanel({ step }) {
 }
 
 /**
+ * "Solicitar acceso": lista de espera sin cuenta. La solicitud queda en Mini me
+ * y una persona admin la revisa en Configuración (no se publica ningún email
+ * personal). La respuesta es siempre la misma; `website` es un campo trampa.
+ */
+function RequestAccess() {
+  const { t } = useTranslation();
+  const [form, setForm] = useState({ name: "", email: "", company: "", message: "", website: "" });
+  const [status, setStatus] = useState("idle"); // idle | sending | sent
+  const [error, setError] = useState(null); // { field: "name" | "email" | null, message }
+  const set = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    if (error?.field === field) setError(null);
+  };
+
+  // Error junto al campo que lo causa, con foco en él (no al final del formulario).
+  function fail(field, message) {
+    setError({ field, message });
+    if (field) document.getElementById(`lp-req-${field}`)?.focus();
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setError(null);
+    if (!form.name.trim()) return fail("name", t("landing.errors.nameRequired"));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return fail("email", t("landing.errors.invalidEmail"));
+    setStatus("sending");
+    try {
+      await postJson("/access-requests", {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        company: form.company.trim() || undefined,
+        message: form.message.trim() || undefined,
+        website: form.website || undefined,
+      });
+      setStatus("sent");
+    } catch (err) {
+      fail(null, err.message);
+      setStatus("idle");
+    }
+  }
+
+  const fieldError = (field) =>
+    error?.field === field ? (
+      <span className="lp-field-error" id={`lp-req-${field}-error`}>
+        {AlertIcon} {error.message}
+      </span>
+    ) : null;
+  const invalid = (field) =>
+    error?.field === field ? { "aria-invalid": true, "aria-describedby": `lp-req-${field}-error` } : {};
+
+  return (
+    <section className="lp-request" id="solicitar" aria-labelledby="lp-request-title">
+      <div className="lp-request-copy" data-reveal>
+        <h2 id="lp-request-title">{t("landing.request.title")}</h2>
+        <p>{t("landing.request.body")}</p>
+        <ol className="lp-request-steps">
+          {["send", "review", "invite"].map((step) => (
+            <li key={step}>{t(`landing.request.steps.${step}`)}</li>
+          ))}
+        </ol>
+      </div>
+      <div className="lp-request-card">
+        {status === "sent" ? (
+          <div className="lp-request-done" role="status">
+            <span className="lp-request-done-icon">{CheckIcon}</span>
+            <h3>{t("landing.request.sentTitle")}</h3>
+            <p>{t("landing.request.sentBody", { email: form.email.trim() })}</p>
+          </div>
+        ) : (
+          <form onSubmit={submit} noValidate>
+            <label className="lp-field">
+              <span>{t("landing.name")}</span>
+              <input id="lp-req-name" type="text" autoComplete="name" maxLength={120} value={form.name} onChange={set("name")} {...invalid("name")} />
+              {fieldError("name")}
+            </label>
+            <label className="lp-field">
+              <span>{t("landing.request.workEmail")}</span>
+              <input
+                id="lp-req-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={set("email")}
+                {...invalid("email")}
+              />
+              {fieldError("email")}
+            </label>
+            <label className="lp-field">
+              <span>
+                {t("landing.request.company")} <em>{t("landing.request.optional")}</em>
+              </span>
+              <input type="text" autoComplete="organization" maxLength={120} value={form.company} onChange={set("company")} />
+            </label>
+            <label className="lp-field">
+              <span>
+                {t("landing.request.message")} <em>{t("landing.request.optional")}</em>
+              </span>
+              <textarea
+                rows={3}
+                maxLength={1000}
+                placeholder={t("landing.request.messagePlaceholder")}
+                value={form.message}
+                onChange={set("message")}
+              />
+            </label>
+            {/* Campo trampa: invisible para personas y lectores de pantalla. */}
+            <input
+              className="lp-honeypot"
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={form.website}
+              onChange={set("website")}
+            />
+            {error && !error.field && (
+              <div className="flag" role="alert">
+                {AlertIcon} {error.message}
+              </div>
+            )}
+            <button type="submit" className="lp-btn lp-btn-primary" disabled={status === "sending"}>
+              {status === "sending" ? t("landing.request.sending") : t("landing.request.submit")}
+            </button>
+            <p className="lp-request-privacy">{t("landing.request.privacy")}</p>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
  * Landing — Mini me. Acceso solo con cuenta (la App API Key es para
  * integraciones, no para personas). Registro cerrado:
  * - con enlace de invitación: crear cuenta con el email invitado, o entrar si ya
  *   se tiene cuenta (la invitación se acepta al entrar);
  * - instalación nueva sin cuentas (/health → setupRequired): crear la cuenta admin;
  * - en cualquier otro caso, solo iniciar sesión.
- * Con invitación o instalación nueva, el formulario va arriba: quien llega
- * a crear su cuenta no tiene que buscarlo.
+ * Quien no tiene cuenta "Solicita acceso" (CTA principal). Solo con un enlace
+ * de invitación el formulario de cuenta va arriba; la cuenta admin de una
+ * instalación nueva se crea abajo, en "Entrar", sin ser lo primero que se ve.
  */
 export default function Landing({ onAuthenticated, externalError }) {
   const { t, i18n } = useTranslation();
@@ -244,7 +385,7 @@ export default function Landing({ onAuthenticated, externalError }) {
   const rootRef = useRef(null);
   const deviceRef = useRef(null);
   const canRegister = !!invite || setupRequired;
-  const accessFirst = !!inviteToken() || setupRequired;
+  const accessFirst = !!inviteToken();
 
   useScrollProgress(deviceRef);
   useReveal(rootRef);
@@ -416,15 +557,14 @@ export default function Landing({ onAuthenticated, externalError }) {
           </button>
         </form>
 
-        <div className="lp-divider">
-          <span>{t("landing.or")}</span>
-        </div>
-        {GOOGLE_CLIENT_ID ? (
-          <div className="landing-google-btn-container" ref={googleBtnRef} />
-        ) : (
-          <button className="lp-btn landing-google-btn" disabled type="button">
-            {t("landing.googleNotConfigured")}
-          </button>
+        {/* Sin client id no se muestra un botón muerto: solo correo y contraseña. */}
+        {GOOGLE_CLIENT_ID && (
+          <>
+            <div className="lp-divider">
+              <span>{t("landing.or")}</span>
+            </div>
+            <div className="landing-google-btn-container" ref={googleBtnRef} />
+          </>
         )}
         {GOOGLE_CLIENT_ID && !googleReady && <p className="landing-google-loading">{t("landing.googleLoading")}</p>}
 
@@ -440,7 +580,9 @@ export default function Landing({ onAuthenticated, externalError }) {
             {mode === "login" ? t("landing.switchToRegister") : t("landing.switchToLogin")}
           </button>
         ) : (
-          <p className="landing-invite-only">{t("landing.inviteOnly")}</p>
+          <p className="landing-invite-only">
+            {t("landing.inviteOnly")} <a href="#solicitar">{t("landing.nav.request")}</a>
+          </p>
         )}
 
         {(error || externalError) && (
@@ -453,7 +595,7 @@ export default function Landing({ onAuthenticated, externalError }) {
   );
 
   return (
-    <div className="lp" ref={rootRef}>
+    <div className="lp" id="top" ref={rootRef}>
       <header className="lp-nav">
         <div className="lp-nav-inner">
           <span className="lp-brand">
@@ -475,9 +617,14 @@ export default function Landing({ onAuthenticated, externalError }) {
               ))}
             </div>
             {!accessFirst && (
-              <a className="lp-nav-cta" href="#acceso">
-                {t("landing.nav.enter")}
-              </a>
+              <>
+                <a className="lp-nav-link" href="#acceso">
+                  {t("landing.nav.enter")}
+                </a>
+                <a className="lp-nav-cta" href="#solicitar">
+                  {t("landing.nav.request")}
+                </a>
+              </>
             )}
           </div>
         </div>
@@ -492,8 +639,8 @@ export default function Landing({ onAuthenticated, externalError }) {
           <p className="lp-lead">{t("landing.hero.body")}</p>
           {!accessFirst && (
             <div className="lp-hero-ctas">
-              <a className="lp-btn lp-btn-primary" href="#acceso">
-                {t("landing.hero.ctaEnter")}
+              <a className="lp-btn lp-btn-primary" href="#solicitar">
+                {t("landing.hero.ctaRequest")}
               </a>
               <a className="lp-link" href="#video">
                 {t("landing.hero.ctaVideo")} <span aria-hidden="true">›</span>
@@ -532,7 +679,7 @@ export default function Landing({ onAuthenticated, externalError }) {
           </ul>
         </section>
 
-        <section className="lp-for" aria-labelledby="lp-for-title">
+        <section className="lp-for" id="para-quien" aria-labelledby="lp-for-title">
           <div className="lp-section-head" data-reveal>
             <h2 id="lp-for-title">{t("landing.for.title")}</h2>
             <p>{t("landing.for.body")}</p>
@@ -599,7 +746,7 @@ export default function Landing({ onAuthenticated, externalError }) {
           </figure>
         </section>
 
-        <section className="lp-works" aria-labelledby="lp-works-title">
+        <section className="lp-works" id="funciones" aria-labelledby="lp-works-title">
           <div className="lp-section-head" data-reveal>
             <h2 id="lp-works-title">{t("landing.works.title")}</h2>
             <p>{t("landing.works.body")}</p>
@@ -615,15 +762,40 @@ export default function Landing({ onAuthenticated, externalError }) {
           </ul>
         </section>
 
+        {!accessFirst && <RequestAccess />}
         {!accessFirst && accessSection}
       </main>
 
       <footer className="lp-footer">
-        <span className="lp-brand">
-          <span className="lp-brand-mark">{BrandIcon}</span>
-          {t("landing.brand")}
-        </span>
-        <span>{t("landing.footer")}</span>
+        <div className="lp-footer-inner">
+          <div className="lp-footer-about">
+            <span className="lp-brand">
+              <span className="lp-brand-mark">{BrandIcon}</span>
+              {t("landing.brand")}
+            </span>
+            <p>{t("landing.footer.tagline")}</p>
+          </div>
+          <nav className="lp-footer-nav" aria-label={t("landing.footer.navLabel")}>
+            {FOOTER_LINKS.map(([group, links]) => (
+              <div key={group} className="lp-footer-col">
+                <h2>{t(`landing.footer.groups.${group}`)}</h2>
+                <ul>
+                  {links.map(([key, href]) => (
+                    <li key={key}>
+                      <a href={href}>{t(`landing.footer.links.${key}`)}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="lp-footer-legal">
+          <span>{t("landing.footer.legal", { year: new Date().getFullYear() })}</span>
+          <a href="#top">
+            {t("landing.footer.backToTop")} <span aria-hidden="true">↑</span>
+          </a>
+        </div>
       </footer>
     </div>
   );

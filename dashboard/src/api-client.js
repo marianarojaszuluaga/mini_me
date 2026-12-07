@@ -109,6 +109,19 @@ export default class ApiClient {
     return this.request(`/invitations/${invitationId}`, { method: "DELETE" });
   }
 
+  // Solicitudes de acceso desde el landing (solo admin)
+  listAccessRequests() {
+    return this.request("/access-requests");
+  }
+
+  inviteAccessRequest(requestId) {
+    return this.request(`/access-requests/${requestId}/invite`, { method: "POST" });
+  }
+
+  dismissAccessRequest(requestId) {
+    return this.request(`/access-requests/${requestId}`, { method: "DELETE" });
+  }
+
   revokeProjectInvitation(projectId, invitationId) {
     return this.request(`/projects/${projectId}/invitations/${invitationId}`, { method: "DELETE" });
   }
