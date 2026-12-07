@@ -98,7 +98,7 @@
 | Los errores se muestran; nunca un fallo silencioso (p. ej. abrir un proyecto que ya no existe). | P1-3 | Revisión UI |
 | El modo de almacenamiento se ve en Configuración: si es efímero, se avisa. | P1-7 | Revisión UI |
 | Nada de emojis como iconos funcionales (las banderas del idioma se cambiaron por texto). | Guía §C, landing | Checklist de la guía |
-| El contraste se mide con **cada** color principal que la persona puede elegir (verde, azul, púrpura, naranja) y en claro y oscuro, no solo con el verde por defecto. Los tokens derivan la luminosidad con `min()`/`max()` en vez de fijar colores. | Auditoría Apple design 2026-12-07 (C-2) | `docs/design/auditoria-apple-design-landing-2026-12-07.md`, checklist de la guía |
+| El contraste se mide con **cada** color principal que la persona puede elegir (verde, azul, púrpura, naranja) y en claro y oscuro, no solo con el verde por defecto. Los tokens derivan la luminosidad con `min()`/`max()` en vez de fijar colores. | Auditoría Apple design 2026-12-07 (C-2) | Smoke de CI: contraste del landing y del detalle de proyecto en claro/naranja y oscuro/verde (E-9) |
 | Los errores de un formulario van junto al campo (`aria-invalid` + `aria-describedby`, foco en el campo), no al final. | Auditoría Apple design 2026-12-07 (I-2) | Revisión UI |
 | Un formulario público sin cuenta (p. ej. "Solicitar acceso") responde siempre igual, tiene campo trampa y tope de pendientes; no publica emails personales. | Solicitud de acceso 2026-12-07 | `tests/test_access_requests.py`, smoke |
 
@@ -135,7 +135,6 @@ Estas son las deudas de la auditoría que siguen sin resolver. Están en `backlo
 | P1-6 · La sincronización cada 3 h no corre en Vercel serverless | E-4 · Vercel Cron o worker | Los repos solo se actualizan al pedirlo. |
 | P1-8 · La reconciliación depende del formato de `backlog.md` | E-5 · *Work Item* con conectores | **Bloqueo principal para replicar a empresas.** |
 | Despliegue · Preview sin `JWT_SECRET`, producción con `ENVIRONMENT=development` | E-8 | CORS acepta `localhost:5173` en producción. |
-| Contraste en la app: `--text-3` claro 3.2:1 y blanco sobre acento 2.9:1 (oscuro) / 2.7:1 (naranja) | E-9 | Texto secundario y botones llenos ilegibles para baja visión. |
 | Limitaciones de la auditoría: Jarvis contra la API real, OAuth y PMs reales no se probaron | — | Pueden existir hallazgos no detectados. |
 
 ---

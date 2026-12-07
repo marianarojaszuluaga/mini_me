@@ -166,8 +166,8 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: hsl(var(--accent));
-  color: hsl(var(--ds-background-100));
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--accent-ink));
   padding: 10px 20px;
   border: none;
   border-radius: var(--radius-material-small, 6px);
