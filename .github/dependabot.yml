@@ -14,6 +14,16 @@ updates:
     groups:
       dev-tooling:
         dependency-type: development
+      # react y react-dom siempre juntos: subir uno solo rompe `npm ci` (ERESOLVE).
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+      i18n:
+        patterns:
+          - "i18next"
+          - "i18next-*"
+          - "react-i18next"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
