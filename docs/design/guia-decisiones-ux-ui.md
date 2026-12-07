@@ -179,6 +179,7 @@ Verificado con buscadores web. Desde el entorno de trabajo no se pudo abrir moti
 * **Repositorios open-source clave en el ecosistema Apple / SwiftUI:**
   * **Apple Swift Repositories** (`github.com/apple`): Colección oficial de frameworks y herramientas abiertas de Apple.
   * **SFSafeSymbols** (`github.com/SFSafeSymbols/SFSafeSymbols`): Acceso tipado y seguro en Swift a los iconos de *SF Symbols*.
+  * **apple-design-skill** (`github.com/dickwu/apple-design-skill`, Peilin Wu, MIT; auditado el 2026-12-07, commit `f3379ac`): skill de revisión con 123 páginas de la HIG y 5 lentes (accesibilidad, convenciones, craft, interacción, escritura). Se usó para `auditoria-apple-design-landing-2026-12-07.md`. Complementa, no reemplaza, a `apple-design` de `CLAUDE.md`.
 
 ---
 
@@ -188,7 +189,7 @@ Antes de aprobar un diseño o hacer *merge* a producción, verificar cada punto:
 
 * [ ] **Iconografía:** No se usan emojis como iconos funcionales; todos los iconos provienen de un set SVG consistente (`lucide`, `heroicons`, `tabler-icons` o `SF Symbols`).
 * [ ] **Affordance e Interacción:** Todos los elementos clicables tienen `cursor-pointer` (en web) y estados claros de *hover*, *active* y *disabled*.
-* [ ] **Contraste y Legibilidad:** El texto cumple con un ratio de contraste mínimo de `4.5:1` y escala sin romperse ni truncarse indebidamente.
+* [ ] **Contraste y Legibilidad:** El texto cumple con un ratio de contraste mínimo de `4.5:1` y escala sin romperse ni truncarse indebidamente. Se mide en claro **y** oscuro, y con **cada** color principal personalizable (verde, azul, púrpura, naranja), no solo con el de por defecto (auditoría `auditoria-apple-design-landing-2026-12-07.md`).
 * [ ] **Accesibilidad de Teclado:** Todos los flujos críticos son navegables con `Tab`, `Enter`, `Space` y `Esc`, con indicador de foco visible.
 * [ ] **Movimiento Responsable:** Se respeta la media query `@media (prefers-reduced-motion: reduce)` y los tiempos de transición son ágiles.
 * [ ] **Motion *flagship* con fuente y licencia:** Si se usa una técnica de la sección D.1, es una sola por página, tiene respaldo estático, y toda imagen de terceros muestra autor, licencia y enlace.

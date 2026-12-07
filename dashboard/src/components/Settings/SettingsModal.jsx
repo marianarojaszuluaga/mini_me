@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "../Modal/Modal.jsx";
 import InviteLink from "../ProjectDetail/InviteLink.jsx";
+import { formatDateTime } from "../../i18n/domain.js";
 import "../CommandCenter/command-center.css";
 import "./settings.css";
 
@@ -78,6 +79,76 @@ function StorageRow({ baseUrl }) {
         <span className="settings-storage-dot" aria-hidden="true" />
         {text}
       </div>
+    </div>
+  );
+}
+
+/** Solo admin: quienes pidieron acceso desde el landing. Invitar crea una
+ * invitación normal (rol member) y muestra el enlace para compartirlo. */
+function AccessRequests({ api }) {
+  const { t } = useTranslation();
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(null);
+
+  React.useEffect(() => {
+    api.listAccessRequests().then(setItems).catch((err) => setError(err.message));
+  }, [api]);
+
+  const run = async (action) => {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  };
+
+  const handleInvite = (id) =>
+    run(async () => {
+      const result = await api.inviteAccessRequest(id);
+      setCreated({ email: result.invitation.email, url: result.inviteUrl });
+      setItems(result.requests);
+    });
+
+  const handleDismiss = (id) => run(async () => setItems(await api.dismissAccessRequest(id)));
+
+  return (
+    <div className="settings-field access-requests">
+      <label className="settings-field-label">{t("accessRequests.title")}</label>
+      <div className="settings-field-hint">{t("accessRequests.help")}</div>
+      {error && <div className="flag" role="alert">{error}</div>}
+      {created && <InviteLink email={created.email} url={created.url} onDone={() => setCreated(null)} />}
+      {items && items.length === 0 && <div className="settings-field-hint">{t("accessRequests.empty")}</div>}
+      {items && items.length > 0 && (
+        <ul className="pd-members-list">
+          {items.map((req) => (
+            <li key={req.id} className="pd-member-row access-request-row">
+              <div className="access-request-who">
+                <span className="pd-member-email">
+                  {req.name}
+                  {req.company ? ` · ${req.company}` : ""}
+                </span>
+                <span className="access-request-meta">
+                  {req.email} · {formatDateTime(req.updatedAt)}
+                </span>
+                {req.message && <p className="access-request-message">{req.message}</p>}
+              </div>
+              <span className="pd-member-actions">
+                <button type="button" className="btn-primary" disabled={busy} onClick={() => handleInvite(req.id)}>
+                  {t("accessRequests.invite")}
+                </button>
+                <button type="button" className="btn-link pd-member-remove" disabled={busy} onClick={() => handleDismiss(req.id)}>
+                  {t("accessRequests.dismiss")}
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -257,6 +328,7 @@ export default function SettingsModal({ open, onClose, baseUrl, api, isAdmin }) 
         </div>
       </div>
 
+      {isAdmin && api && <AccessRequests api={api} />}
       {isAdmin && api && <PlatformInvites api={api} />}
     </Modal>
   );
