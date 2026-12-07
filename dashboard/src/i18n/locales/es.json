@@ -31,9 +31,9 @@
       "enter": "Entrar"
     },
     "hero": {
-      "eyebrow": "Operaciones estratégicas",
-      "title": "Cada proyecto, con evidencia.",
-      "body": "Mini me conecta tus repositorios y Basecamp, compara lo que se prometió con lo que se entregó y te dice qué proyecto necesita atención. Jarvis propone; tú decides.",
+      "eyebrow": "Para Project Managers",
+      "title": "Sabe qué proyecto te necesita. Y por qué.",
+      "body": "Mini me es la herramienta del Project Manager que lleva varios proyectos a la vez. Junta tus repositorios, Basecamp y actas en un solo lugar, te muestra qué proyecto está en riesgo y con qué evidencia, y Jarvis te ayuda a actuar, siempre con tu aprobación.",
       "ctaEnter": "Entrar",
       "ctaVideo": "Ver el video (1 min)"
     },
@@ -127,6 +127,50 @@
       "body": "Un recorrido por la app real: el landing, el inicio de sesión, los proyectos con su semáforo, la invitación de una persona al equipo y Jarvis.",
       "label": "Video: recorrido por Mini me",
       "caption": "Video sin audio, con datos de demo. Los textos en pantalla están en español."
+    },
+    "why": {
+      "title": "Por qué existe Mini me",
+      "body": "Llevar varios proyectos hoy es perseguir información y confiar en reportes que nadie puede comprobar.",
+      "items": {
+        "scattered": {
+          "pain": "La información está regada en GitHub, Basecamp, actas y chats.",
+          "title": "Todo en un solo lugar",
+          "body": "Mini me conecta tus fuentes y las ordena por proyecto. Ya no abres cinco herramientas para saber cómo va algo."
+        },
+        "evidence": {
+          "pain": "«Está hecho» no siempre está hecho.",
+          "title": "Evidencia, no opiniones",
+          "body": "Cada criterio de aceptación se compara con los tests que lo verifican. El semáforo sale de ahí, no del ánimo de la reunión."
+        },
+        "reporting": {
+          "pain": "Preparar el estado de cada proyecto se come la mañana.",
+          "title": "Menos tiempo reportando",
+          "body": "Le preguntas a Jarvis cómo va un proyecto y te responde citando de dónde sacó cada dato."
+        },
+        "control": {
+          "pain": "Una IA que actúa sola es un riesgo con proyectos de clientes.",
+          "title": "Tú tienes el control",
+          "body": "Nada se publica ni se ejecuta sin tu aprobación, y queda registro de quién decidió qué."
+        }
+      }
+    },
+    "for": {
+      "title": "Hecho para quien responde por los proyectos",
+      "body": "Cada persona entra por invitación y ve solo lo que le corresponde.",
+      "items": {
+        "pm": {
+          "title": "Project Manager",
+          "body": "Ve el estado real de sus proyectos, le pregunta a Jarvis, aprueba lo que propone e invita al equipo con el rol justo."
+        },
+        "lead": {
+          "title": "Dirección o PMO",
+          "body": "Ve el portafolio completo con el motivo de cada alerta, e invita a nuevas personas a la plataforma."
+        },
+        "team": {
+          "title": "Equipo",
+          "body": "Ve solo los proyectos donde participa. Con rol PM puede editar; como viewer, solo consultar."
+        }
+      }
     }
   },
   "sidebar": {
