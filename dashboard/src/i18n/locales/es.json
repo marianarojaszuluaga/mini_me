@@ -1,26 +1,6 @@
 {
   "landing": {
     "brand": "Mini me",
-    "tagline": "Everything in one place. Orquestrador for Strategic Operations with Jarvis Mode.",
-    "featuresTitle": "Todo conectado en un solo lugar",
-    "features": {
-      "integrations": {
-        "title": "Integraciones reales",
-        "body": "GitHub, Bitbucket, Basecamp y Google conectados de verdad — no maquetas."
-      },
-      "agents": {
-        "title": "Agentes especializados",
-        "body": "Un equipo de agentes de IA que ejecutan fases del proyecto por vos."
-      },
-      "chat": {
-        "title": "Jarvis, tu chat conversacional",
-        "body": "Preguntale por el estado real de tus proyectos, en lenguaje natural."
-      },
-      "qa": {
-        "title": "QA integrado",
-        "body": "Reconciliación automática entre lo que se dice hecho y la evidencia real."
-      }
-    },
     "loginTitle": "Iniciar sesión",
     "registerTitle": "Crear cuenta",
     "email": "Correo electrónico",
@@ -34,9 +14,9 @@
     "switchToRegister": "Crear mi cuenta con esta invitación",
     "switchToLogin": "Ya tengo cuenta: iniciar sesión",
     "errors": {
-      "invalidEmail": "Ingresá un correo electrónico válido.",
+      "invalidEmail": "Escribe un correo electrónico válido.",
       "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
-      "nameRequired": "Ingresá tu nombre."
+      "nameRequired": "Escribe tu nombre."
     },
     "googleAuthFailed": "No se pudo autenticar con Google",
     "setupTitle": "Crear la cuenta de administrador",
@@ -45,7 +25,103 @@
     "invite": {
       "toProject": "Te invitaron al proyecto \"{{project}}\" como {{role}}.",
       "toPlatform": "Te invitaron a Mini me."
-    }
+    },
+    "nav": {
+      "language": "Idioma",
+      "enter": "Entrar"
+    },
+    "hero": {
+      "eyebrow": "Operaciones estratégicas",
+      "title": "Cada proyecto, con evidencia.",
+      "body": "Mini me conecta tus repositorios y Basecamp, compara lo que se prometió con lo que se entregó y te dice qué proyecto necesita atención. Jarvis propone; tú decides.",
+      "ctaEnter": "Entrar",
+      "ctaHow": "Ver cómo funciona"
+    },
+    "demo": {
+      "windowTitle": "Mini me · Proyectos",
+      "caption": "La vista de Proyectos tal como la ves al entrar. Datos de ejemplo.",
+      "p1": "Portal de clientes",
+      "p1Phase": "Fase 4 · Desarrollo",
+      "p2": "App móvil",
+      "p2Phase": "Fase 3 · Diseño técnico",
+      "p3": "Migración de pagos",
+      "p3Phase": "Fase 5 · QA",
+      "p4": "Intranet",
+      "p4Phase": "Fase 1 · Descubrimiento"
+    },
+    "how": {
+      "title": "Cómo funciona",
+      "body": "Tres pasos, sin hojas de cálculo ni reportes a mano.",
+      "connect": {
+        "title": "Conecta tus fuentes",
+        "body": "Repositorios de GitHub y Bitbucket, y los Card Tables de Basecamp. Los repositorios se sincronizan cada 3 horas y cuando lo pidas.",
+        "synced": "Sincronizado",
+        "rows": {
+          "github": "GitHub · portal-clientes",
+          "bitbucket": "Bitbucket · app-movil",
+          "basecamp": "Basecamp · Card Table del sprint"
+        }
+      },
+      "reconcile": {
+        "title": "Reconcilia lo prometido con lo hecho",
+        "body": "Cada criterio de aceptación se cruza con los tests de tus repositorios que lo verifican. Mini me nunca marca algo como cumplido sin pruebas.",
+        "rows": {
+          "ac1": "AC-01 · El cliente descarga su factura",
+          "ac2": "AC-02 · Pago con tarjeta guardada",
+          "ac3": "AC-03 · Aviso por correo al aprobar"
+        }
+      },
+      "approve": {
+        "title": "Jarvis propone, tú apruebas",
+        "body": "Pregúntale a Jarvis por el estado real de tus proyectos. Cuando quiere actuar, la acción espera tu aprobación; nada se ejecuta solo.",
+        "summary": "Guardar en memoria: «El equipo de pagos entrega los viernes»."
+      }
+    },
+    "works": {
+      "title": "Lo que ya funciona hoy",
+      "body": "Nada de esto es una promesa: está en producción.",
+      "items": {
+        "health": {
+          "title": "Semáforo de salud",
+          "body": "Incumple, sin evidencia, trazado o sin datos, calculado con reglas claras. Un proyecto vacío nunca sale en verde."
+        },
+        "reconcile": {
+          "title": "Reconciliación de criterios",
+          "body": "Criterios de aceptación contra los tests que los verifican, con el motivo de cada estado a la vista."
+        },
+        "jarvis": {
+          "title": "Jarvis con aprobación humana",
+          "body": "Chat en lenguaje natural sobre tus proyectos, con una cola de aprobaciones e historial de quién decidió qué."
+        },
+        "integrations": {
+          "title": "Integraciones reales",
+          "body": "GitHub, Bitbucket y Basecamp, incluida la publicación del resumen del sprint en el Message Board."
+        },
+        "team": {
+          "title": "Equipo y roles",
+          "body": "Dueño, PM y viewer por proyecto. Cada persona ve solo sus proyectos y hace solo lo que su rol permite."
+        },
+        "security": {
+          "title": "Acceso por invitación",
+          "body": "Sin registro abierto: enlaces de un solo uso que vencen en 7 días, sesiones firmadas y, si lo activas, inicio de sesión con Google."
+        },
+        "metrics": {
+          "title": "Analítica y trazabilidad",
+          "body": "Uso, evaluaciones de agentes y corridas de reconciliación, con el evento original detrás de cada número."
+        },
+        "language": {
+          "title": "Español e inglés",
+          "body": "Toda la interfaz en los dos idiomas, con fechas y números en el formato de cada uno."
+        }
+      }
+    },
+    "access": {
+      "title": "Entra a tu espacio",
+      "welcomeTitle": "Te estábamos esperando",
+      "body": "Mini me es privado: solo entran las personas invitadas por su equipo. Si ya tienes cuenta, inicia sesión."
+    },
+    "footer": "Orquestador de operaciones estratégicas, con Jarvis.",
+    "or": "o"
   },
   "sidebar": {
     "brandName": "Mar en internet",
