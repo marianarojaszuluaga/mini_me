@@ -164,7 +164,8 @@ Verificado con buscadores web. Desde el entorno de trabajo no se pudo abrir moti
 * **Auditoría Automatizada:**
   * **axe-core (Deque)** (`github.com/dequelabs/axe-core`): Motor de pruebas automatizadas de accesibilidad WCAG para integrar en CI/CD y navegador.
 * **Criterios no negociables:**
-  * Contraste mínimo de **4.5:1** para texto normal en modo claro y oscuro.
+  * Contraste mínimo de **4.5:1** para texto normal en modo claro y oscuro, **con cada color principal personalizable** (regla G.1).
+  * Objetivos táctiles de **44×44 px** en pantallas táctiles (`@media (pointer: coarse)`); con puntero fino se aceptan 28 px (regla G.2).
   * Estados de foco (`:focus-visible`) claramente perceptibles en navegación por teclado.
   * Semántica nativa en elementos interactivos (`<button>`, `<a>`, `<input>`).
 
@@ -181,6 +182,31 @@ Verificado con buscadores web. Desde el entorno de trabajo no se pudo abrir moti
   * **SFSafeSymbols** (`github.com/SFSafeSymbols/SFSafeSymbols`): Acceso tipado y seguro en Swift a los iconos de *SF Symbols*.
   * **apple-design-skill** (`github.com/dickwu/apple-design-skill`, Peilin Wu, MIT; auditado el 2026-12-07, commit `f3379ac`): skill de revisión con 123 páginas de la HIG y 5 lentes (accesibilidad, convenciones, craft, interacción, escritura). Se usó para `auditoria-apple-design-landing-2026-12-07.md`. Complementa, no reemplaza, a `apple-design` de `CLAUDE.md`.
 
+### G. Reglas escaladas de la auditoría Apple design (`¿Qué aprendimos auditando contra la HIG?`)
+
+Estas reglas salen de la auditoría del landing del 2026-12-07
+(`auditoria-apple-design-landing-2026-12-07.md`), hecha con
+`apple-design-skill` (sección F). Aplican a **todo el dashboard**: landing y
+pantallas de trabajo. Cada una cita la página de la HIG que la respalda y dice
+cómo se comprueba.
+
+| # | Regla | Por qué (HIG) | Cómo se comprueba |
+| :--- | :--- | :--- | :--- |
+| G.1 | **El contraste se mide con cada color que la persona puede elegir.** La app deja elegir el color principal (verde, azul, púrpura, naranja) y el tema (claro, oscuro, automático), así que el diseño debe cumplir con las 8 combinaciones, no solo con el verde por defecto. Los colores se derivan del tono elegido con `min()`/`max()` sobre la luminosidad, sin hex fijos. Patrón en `landing.css`: el acento como texto usa `min(l, 32%)` en claro y `max(l, 65%)` en oscuro; los fondos con texto blanco usan `min(l, 32%)`. | `color.md › Best practices` ("work well in light, dark…"), `color.md › App accent colors`, `accessibility.md › Vision` (4.5:1 hasta 17 pt) | Medir en el navegador los 4 colores × 2 temas, todo ≥4.5:1. El gris terciario se mide también: en claro, `--text-3` al 56% da 3.2:1 y no sirve para texto. |
+| G.2 | **Los objetivos táctiles miden 44 px; con puntero fino bastan 28.** Se usa `@media (pointer: coarse)` para subir a 44 px los controles compactos (píldoras del header, segmentados, enlaces de listas). | `accessibility.md › Mobility` (44×44 pt por defecto), `buttons.md › Best practices` (hit region ≥44×44 pt) | Playwright a 375 px con `hasTouch: true`: ningún `a`, `button`, `input` o `textarea` visible por debajo de 44 px de alto. |
+| G.3 | **El error va junto al campo que lo causa.** Se marca con `aria-invalid` + `aria-describedby`, el foco va a ese campo y el error se borra al corregirlo. El bloque general (`.flag`) queda solo para errores del servidor. | `entering-data.md › Best practices` ("provide feedback as soon as you detect a problem"), `feedback.md › Best practices` (feedback cerca de lo que describe) | Enviar el formulario vacío: `document.activeElement` es el primer campo inválido y su error está debajo de él. |
+| G.4 | **Ningún control muerto en pantalla.** Si una función no está disponible por configuración del servidor (p. ej. Google sin client id), no se muestra. No se pone un botón deshabilitado que explica un estado interno. | `writing.md › Best practices` ("Check each word to be sure it needs to be there"), principio *Simplicity* (`design-principles.md`) | Revisión UI con el entorno sin integraciones configuradas. |
+| G.5 | **Los textos nombran a quien actúa, nunca un "nosotros" ambiguo.** Se escribe "La persona que administra Mini me la revisará", no "La revisaremos". Botones y enlaces llevan verbo ("Enviar solicitud", "Solicitar acceso"), y la acción conserva su nombre en todo el flujo ("Enviar solicitud" → "Solicitud enviada"). | `writing.md › Best practices` ("Avoid using *we* altogether", "Be action oriented", "Build language patterns") | Revisar `es.json` y `en.json` de las claves nuevas. |
+| G.6 | **Una acción principal por pantalla; la secundaria pesa menos.** En el landing, la principal para quien no tiene cuenta es "Solicitar acceso" (botón lleno), y "Entrar" es un enlace o un bloque de menor jerarquía. Un estado técnico (p. ej. la cuenta admin de una instalación nueva) nunca es lo primero que ve una persona que llega. | `writing.md › Best practices` ("put the most important information first"), `branding.md` (acento solo en acciones principales) | Captura del primer pantallazo a 375 y 1440 px: un solo botón lleno con el acento por grupo de acciones. |
+| G.7 | **Toda página larga cierra con un footer que orienta.** Lleva lema, mapa de la página agrupado por lo que la persona quiere hacer, las acciones principales repetidas (sobre todo las que no caben en el header del teléfono), aviso legal y "Volver arriba". Respeta `safe-area-inset-bottom`. | Criterio propio (la HIG no cubre footers web); `branding.md › Best practices` ("Place UI in expected locations") | Desde el footer se llega a todas las secciones y acciones del header. |
+| G.8 | **Los formularios públicos sin cuenta no filtran datos ni se pueden abusar.** Responden siempre lo mismo, tienen campo trampa (oculto también para lectores de pantalla), validan longitudes en el servidor y tienen tope de pendientes. Nunca publican un email personal (`mailto:`). | Principio *Responsibility* (`design-principles.md`); `docs/aprendizajes-y-buenas-practicas.md` §2.3 | `tests/test_access_requests.py` y el smoke. |
+| G.9 | **Una auditoría de diseño cita y mide.** Cada hallazgo lleva la página de la HIG y su encabezado, o se marca como criterio propio. El contraste se calcula con los colores que el navegador aplica, no a ojo. Si el script de medición da un resultado raro, se verifica antes de "corregir". | `SKILL.md › Working rules` ("Numbers, not adjectives", "Cite it or label it as judgment") | El informe vive en `docs/design/` con su fecha y la deuda en `backlog.md`. |
+
+**Origen de un error de medición (G.9):** el script tomó `rgb(163, 95, 0)`
+como fondo transparente porque terminaba en `, 0)`, y reportó un contraste de
+1.0:1 que no existía. Para saber si un fondo es transparente se mira el alfa de
+`rgba(…, 0)`, no el final del texto.
+
 ---
 
 ## 3. Checklist de Calidad *Pre-Delivery* (Obligatorio antes de entregar)
@@ -195,3 +221,9 @@ Antes de aprobar un diseño o hacer *merge* a producción, verificar cada punto:
 * [ ] **Motion *flagship* con fuente y licencia:** Si se usa una técnica de la sección D.1, es una sola por página, tiene respaldo estático, y toda imagen de terceros muestra autor, licencia y enlace.
 * [ ] **Responsividad:** Probado y ajustado sin desbordamientos horizontales en los puntos de quiebre clave: `375px` (móvil), `768px` (tablet), `1024px` (laptop) y `1440px` (desktop).
 * [ ] **Consistencia de Tokens:** Cero valores arbitrarios (*magic numbers*) fuera del sistema definido para colores, tipografía y espaciado.
+* [ ] **Objetivos táctiles (G.2):** con `pointer: coarse`, ningún control visible mide menos de 44 px.
+* [ ] **Formularios (G.3, G.8):** el error aparece junto al campo con `aria-invalid` y foco. Los formularios públicos responden igual siempre y tienen campo trampa.
+* [ ] **Sin controles muertos (G.4):** nada deshabilitado que solo explique un estado interno del servidor.
+* [ ] **Escritura (G.5):** sin "nosotros" ambiguo, verbos en botones y enlaces, y el mismo nombre de la acción en todo el flujo.
+* [ ] **Jerarquía de acciones (G.6):** un solo botón lleno con el acento por grupo de acciones, y la acción principal visible en el primer pantallazo.
+* [ ] **Footer (G.7):** las páginas largas cierran con un footer que lleva a todas las secciones y acciones.
