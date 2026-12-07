@@ -151,6 +151,68 @@ async function openProject(token, viewport, label) {
   await context.close();
 }
 
+// Contraste (E-9, guía UX/UI G.1): todo texto visible ≥4.5:1 (≥3:1 si es
+// grande), con el color principal que elija la persona. Se prueban las dos
+// combinaciones que fallaban antes: claro + naranja y oscuro + verde.
+function lowContrastTexts() {
+  const lum = (c) => {
+    const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const alpha = (c) => {
+    const m = c.match(/[\d.]+/g);
+    return m.length > 3 ? Number(m[3]) : 1;
+  };
+  const bgOf = (el) => {
+    for (; el; el = el.parentElement) {
+      const c = getComputedStyle(el).backgroundColor;
+      if (alpha(c) > 0.5) return c;
+    }
+    return "rgb(255, 255, 255)";
+  };
+  const bad = [];
+  for (const el of document.querySelectorAll("body *")) {
+    if (!el.offsetParent || el.closest("[aria-hidden=true], :disabled")) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const cs = getComputedStyle(el);
+    if (alpha(cs.color) < 1 || Number(cs.opacity) < 0.95) continue;
+    const [hi, lo] = [lum(cs.color), lum(bgOf(el))].sort((a, b) => b - a);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    const size = parseFloat(cs.fontSize);
+    const need = size >= 24 || (Number(cs.fontWeight) >= 700 && size >= 18.66) ? 3 : 4.5;
+    if (ratio < need) bad.push(`${el.className || el.tagName} "${el.textContent.trim().slice(0, 20)}" ${ratio.toFixed(2)}`);
+  }
+  return [...new Set(bad)];
+}
+
+for (const [scheme, accentName, accent] of [["light", "naranja", "35,100%,45%"], ["dark", "verde", "133,50%,28%"]]) {
+  const label = `contraste ${scheme}/${accentName}`;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: scheme, locale: "es-ES", reducedMotion: "reduce" });
+  await context.addInitScript((a) => localStorage.setItem("ORQ_ACCENT", a), accent);
+  const page = await context.newPage();
+  await page.goto(APP);
+  await page.locator(".lp-request-card").waitFor();
+  const landing = await page.evaluate(lowContrastTexts);
+  check(landing.length === 0, `${label}: landing ≥4.5:1 ${landing.join(" | ")}`);
+  await context.close();
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: scheme, locale: "es-ES" });
+  await ctx2.addInitScript(([t, a]) => {
+    localStorage.setItem("ORQ_APP_KEY", t);
+    localStorage.setItem("ORQ_ACCENT", a);
+  }, [owner, accent]);
+  const app = await ctx2.newPage();
+  await app.goto(APP);
+  await app.locator(".sidebar-nav-item", { hasText: /Proyectos|Projects/ }).click();
+  await app.locator(".pv-card", { hasText: project.name }).click();
+  await app.locator(".pd-drilldown h2", { hasText: project.name }).waitFor();
+  const detail = await app.evaluate(lowContrastTexts);
+  check(detail.length === 0, `${label}: detalle de proyecto ≥4.5:1 ${detail.join(" | ")}`);
+  await ctx2.close();
+}
+
 await browser.close();
 if (failures.length) {
   console.error(`\n${failures.length} comprobación(es) fallaron`);

@@ -493,8 +493,8 @@
 }
 
 .pd-tab.active {
-  color: hsl(var(--ds-blue-800));
-  border-bottom-color: hsl(var(--ds-blue-700));
+  color: hsl(var(--accent));
+  border-bottom-color: hsl(var(--accent));
   font-weight: 500;
 }
 
@@ -541,7 +541,7 @@
 }
 
 .phase-nav-item.active .phase-nav-number {
-  background: hsl(var(--accent));
+  background: hsl(var(--accent-fill));
   color: hsl(var(--accent-ink));
 }
 
