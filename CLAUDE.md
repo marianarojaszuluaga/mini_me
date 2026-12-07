@@ -24,6 +24,24 @@ semánticos (no hex fijo), un solo acento, producto real mostrado (no
 placeholders abstractos), targets táctiles ≥44pt donde aplique, y
 `prefers-reduced-motion` respetado en cualquier animación nueva.
 
+## Guía de decisiones UX/UI: `docs/design/guia-decisiones-ux-ui.md`
+
+Complementa a las apple-design skills y es igual de obligatoria. Define el
+**cómo** de cada decisión de diseño: el flujo de 4 fases (dominio, 5 pilares,
+antipatrones, validación), las heurísticas de Nielsen, las referencias por
+dimensión y el **checklist pre-delivery**, que se corre antes de entregar
+cualquier cambio de UI. Si una regla de la guía choca con la superficie
+(landing *flagship* vs. pantallas utilitarias), manda el eje de superficie de
+arriba.
+
+- Motion *flagship* (exploded view, distorsión líquida, partículas, galería en
+  espiral, ASCII): sección **D.1**. Solo en `Landing.jsx`, una técnica por
+  página, con respaldo estático.
+- Imágenes o demos de terceros: solo con autor, licencia y enlace visibles, como
+  en la tabla de créditos de D.1. Lo marcado ahí como "Parcial" se confirma en la
+  página original antes de publicarlo. Toda fuente nueva se agrega a esa tabla
+  con su estado de auditoría.
+
 ## Traducciones (es/en): siempre al día
 
 Todo texto visible del dashboard pasa por `t()` con la clave en **ambos**
