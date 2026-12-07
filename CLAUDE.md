@@ -42,6 +42,17 @@ arriba.
   página original antes de publicarlo. Toda fuente nueva se agrega a esa tabla
   con su estado de auditoría.
 
+## Aprendizajes y buenas prácticas: `docs/aprendizajes-y-buenas-practicas.md`
+
+Todo lo que arrojó la auditoría del 2026-11-25 y sus correcciones, convertido en
+reglas. Es obligatorio, en backend y en dashboard:
+- Antes de cambiar un área (gobernanza, acceso, seguridad, idioma,
+  accesibilidad, CI, fuentes), lee sus prácticas. Cada una dice qué prueba o
+  chequeo la protege. Si cambias la regla, cambia también su protección.
+- Antes de abrir un PR, corre el checklist de la sección 4.
+- Si aparece un hallazgo o aprendizaje nuevo, agrégalo ahí con su origen, y su
+  deuda en `backlog.md`.
+
 ## Traducciones (es/en): siempre al día
 
 Todo texto visible del dashboard pasa por `t()` con la clave en **ambos**

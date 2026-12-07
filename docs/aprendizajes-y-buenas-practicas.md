@@ -1,0 +1,149 @@
+# Aprendizajes y buenas prácticas — Mini me
+
+> **Origen:** la auditoría UX · Operativa · Técnica del 2026-11-25
+> (`qa/audit-2026-11-25/AUDIT-UX-OPERATIVA-TECNICA.md`), sus cuatro pasadas de
+> corrección hasta el 2026-12-04 (`specs/2026-11-25-auditoria-ux/05-vale-revision.md`)
+> y lo aprendido al rediseñar el landing y auditar fuentes (2026-12-07).
+>
+> **Cómo se usa:** antes de cambiar algo en el área de una práctica, léela. Cada
+> práctica dice **qué la protege** (prueba, chequeo de CI o revisión manual).
+> Si cambias una regla, cambia también su protección. Si aparece un aprendizaje
+> nuevo, agrégalo aquí con su origen.
+
+---
+
+## 1. Los diez aprendizajes
+
+1. **Una señal que miente es peor que no tener señal.** El semáforo daba verde a
+   un proyecto vacío y rojo a todo lo que no tenía CI. El PM aprende en una
+   semana que no significa nada, y la herramienta de gobernanza pierde su razón
+   de ser. *(P0-1)*
+2. **Nada que escriba fuera del sistema o cueste dinero se ejecuta sin una
+   persona.** Jarvis invocaba agentes y escribía memoria dentro de su propio
+   loop; las plantillas de Basecamp decían "publicado automáticamente". *(P0-2)*
+3. **Una cifra, una fuente.** El catálogo de agentes tenía tres números
+   distintos (26 en el registro, 22 en el prompt de Jarvis, 19 en el README), y
+   el modelo enrutaba con el equivocado. *(P0-3)*
+4. **El celular no es opcional.** A 368 px el contenido quedaba en 136 px. El PM
+   revisa el estado en tránsito. *(P0-4)*
+5. **Lo que no se vigila, vuelve.** La pantalla principal tenía 1 llamada a
+   `t()` en 1 166 líneas, y el botón "Eliminar" en realidad archivaba. La paridad
+   de claves es/en estaba perfecta, pero nadie miraba el uso real. *(P0-5)*
+6. **Autenticado no es autorizado.** Cualquier usuario con sesión podía leer o
+   modificar proyectos ajenos por id; `/orchestrator/*` no pedía credenciales;
+   la API Key viajaba en la URL de OAuth. *(tercera y cuarta pasada)*
+7. **Las respuestas del sistema también filtran datos.** "No hay ninguna cuenta
+   con ese email" permitía enumerar usuarios. *(cuarta pasada)*
+8. **Sin red automática, cada cambio es una apuesta.** No había CI, ni tests de
+   frontend, y una vulnerabilidad conocida esperaba en el README. *(P1-10)*
+9. **El informe también se equivoca.** Al implementar, tres afirmaciones de la
+   auditoría resultaron inexactas y apareció un bug que no había visto
+   (`write_mar_memory` nunca funcionaba). Toda afirmación se verifica en el
+   código antes de corregirla, y la corrección se anota en el informe. *(§9)*
+10. **Configurado en el repo no es desplegado.** `JWT_SECRET` estaba en Vercel
+    pero no aplicado, y producción reportaba `environment: development`. El
+    `/health` de producción es la prueba, no el panel de variables.
+    *(despliegue 2026-12-04, E-8)*
+
+---
+
+## 2. Buenas prácticas por área
+
+### 2.1 Gobernanza y honestidad de los datos
+
+| Práctica | Por qué | Qué la protege |
+| :--- | :--- | :--- |
+| El estado de salud sale de **una función pura** (`app/services/project_health.py`) con orden explícito: `incumple` → `sin_datos` → `sin_evidencia` → `trazado`. | P0-1 | `tests/test_project_health.py` |
+| **Nunca verde sin datos**, y nunca decir "cumple" sin evidencia de pass/fail (no hay CI conectado: lo máximo es "trazado"). | P0-1 | `tests/test_project_health.py` |
+| Las métricas se nombran por lo que miden: "AC sin test enlazado", no "gaps". | P0-1 | Revisión de copia |
+| Cada estado muestra **su motivo** (`code` + `params` traducibles), no solo un color. Nunca depender solo del color. | P0-1, guía §C | `tests/test_error_codes.py`, revisión UI |
+| Patrón **proponer → previsualizar → aprobar** para toda acción que escriba fuera del sistema o tenga costo (agentes, memoria, Basecamp). | P0-2 | `tests/test_jarvis_tools.py`, `tests/test_approvals.py` |
+| Las publicaciones externas exigen `approval_id`; sin aprobación, error. Un disparador futuro nace gobernado. | P0-2 | `tests/test_basecamp_publish_gate.py` |
+| Toda aprobación deja rastro: quién, qué, cuándo, resultado. Solo decide quien tiene permiso (dueño, PM o admin). | P0-2, E-1 | `tests/test_approvals_router.py`, `tests/test_roles.py` |
+| Jarvis cita fuentes y dice "no lo sé" cuando no encuentra. **Conservarlo en cualquier rediseño.** | Auditoría §5–6 | Revisión manual |
+
+### 2.2 Una sola fuente de verdad
+
+| Práctica | Por qué | Qué la protege |
+| :--- | :--- | :--- |
+| Datos derivados (catálogo de agentes, conteos) se **generan en tiempo de ejecución** desde su registro, nunca se escriben a mano en prompts o docs. | P0-3 | `tests/test_jarvis_tools.py`, `tests/test_agent_registry.py` |
+| La lista de proyectos pide **un solo resumen** (`/projects/summary`) con todo agregado en backend; nada de N+1. | P1-2 | `tests/test_projects_summary.py` |
+| Lo que la landing o un anuncio dice que "funciona" se verifica contra el código antes de publicarlo (p. ej. la evidencia de la reconciliación son **tests**, no commits). | Landing 2026-12-07 | Revisión manual |
+
+### 2.3 Seguridad y acceso
+
+| Práctica | Por qué | Qué la protege |
+| :--- | :--- | :--- |
+| **Toda ruta con `project_id` usa `project_guard`**; un proyecto ajeno responde **404**, no 403 (no confirmar que existe). | 3.ª pasada | `tests/test_roles.py` |
+| Las herramientas de Jarvis validan acceso igual que las rutas. | 3.ª pasada | `tests/test_roles.py` |
+| Rutas técnicas (`/orchestrator/*`, OAuth, Auth Profiles, memoria) solo para admin. | 4.ª pasada | `tests/test_roles.py` |
+| La App API Key es para integraciones: solo abre `API_KEY_ROUTES`. Las personas entran con cuenta. | P1-1, 4.ª pasada | `tests/test_roles.py` |
+| Nunca secretos en URLs; OAuth se inicia con POST y sesión. | 4.ª pasada | `tests/test_roles.py` |
+| **Anti-enumeración:** invitar, registrarse e iniciar sesión responden igual exista o no la cuenta; el login iguala tiempos con un hash de relleno. | 4.ª pasada | `tests/test_invitations.py`, `tests/test_auth.py` |
+| Registro solo por invitación: token aleatorio, se guarda **solo su hash**, 7 días, un uso. La primera cuenta exige `ADMIN_EMAILS` en despliegues. | 4.ª pasada | `tests/test_invitations.py` |
+| Con un secreto débil o por defecto, el sistema **se niega a funcionar** (`server_misconfigured_jwt`) en vez de aceptar tokens falsificables. | 3.ª pasada | `tests/test_auth.py` |
+| CORS con lista explícita; `localhost` solo en `development`. | P1-9 | `tests/test_cors.py` |
+| Dependencias con vulnerabilidad conocida se cambian (python-jose → PyJWT, Vite 6.4.6), no se anotan en el README. | P1-10 | CI: `pip-audit`, `npm audit --audit-level=high`, Dependabot |
+
+### 2.4 Interfaz, idioma y accesibilidad
+
+| Práctica | Por qué | Qué la protege |
+| :--- | :--- | :--- |
+| Todo texto visible pasa por `t()` con clave en es y en; errores del backend como `{detail, code, params}`. | P0-5, E-7 | `npm run check:i18n` (prebuild), `tests/test_error_codes.py` |
+| Las acciones se llaman por lo que hacen: "Archivar", no "Eliminar". Lo destructivo pide confirmación explícita. | P0-5 | Revisión UI |
+| Sin scroll horizontal a 375, 768, 1024 y 1440 px; por debajo de ~900 px el menú es un panel. | P0-4 | Smoke de CI (375 y 1280 px) |
+| Lo clicable es `<button>` o `<a>`, con foco visible y objetivo de 44 px. | P1-3 | Smoke de CI, checklist de la guía |
+| Los diálogos mueven el foco al abrirse y cierran con Escape (`useDialogFocus`). | 2.ª pasada | Revisión UI |
+| `prefers-reduced-motion` en todo movimiento; motion según la superficie (landing vs. pantallas de trabajo). | P1-3 | Checklist de la guía, `CLAUDE.md` |
+| Los errores se muestran; nunca un fallo silencioso (p. ej. abrir un proyecto que ya no existe). | P1-3 | Revisión UI |
+| El modo de almacenamiento se ve en Configuración: si es efímero, se avisa. | P1-7 | Revisión UI |
+| Nada de emojis como iconos funcionales (las banderas del idioma se cambiaron por texto). | Guía §C, landing | Checklist de la guía |
+
+### 2.5 Calidad y entrega
+
+| Práctica | Por qué | Qué la protege |
+| :--- | :--- | :--- |
+| **CI obligatorio** en cada PR: pytest, `pip-audit`, build con `check:i18n`, `npm audit`, smoke de Playwright con roles en escritorio y móvil. | P1-10 | `.github/workflows/ci.yml` |
+| Antes de entregar UI: build, smoke y capturas en los cuatro anchos; las capturas se guardan en `qa/`. | P1-10 | Checklist de la guía |
+| Commits atómicos: el test y el cambio que prueba van juntos (la rama tuvo tests rojos por un error de staging). | Vale §2.7 | Revisión de PR |
+| Cada hallazgo se corrige con su prueba de regresión. | Vale §3 | Revisión de PR |
+| En CI, las variables que dependen del runner se definen **dentro del paso**, no a nivel de job (`runner.temp` dejó el workflow con 0 jobs). | CI 2026-12-04 | — |
+| Dependencias que van en pareja (`react` + `react-dom`, la familia i18next) se actualizan **juntas**: grupos en `.github/dependabot.yml`. Un PR de Dependabot con CI en rojo **no se mezcla**. | `main` rota el 2026-12-07: react 19 con react-dom 18 | Grupos de Dependabot, CI |
+| Tras desplegar, se comprueba `/health` en producción (`userSessions`, `environment`, `storage`). | Aprendizaje 10 | Revisión manual tras cada deploy |
+| Antes de decir el estado de un PR, se consulta GitHub (una vez se dijo "listo para mezclar" de un PR ya mezclado). | 2026-12-04 | Revisión manual |
+
+### 2.6 Fuentes, créditos y material de terceros
+
+| Práctica | Por qué | Qué la protege |
+| :--- | :--- | :--- |
+| Toda imagen o demo de terceros va con autor, licencia y enlace; las marcadas "Parcial" se confirman en la página original antes de publicarlas. | Auditoría de fuentes 2026-12-07 | Tabla de D.1 en `docs/design/guia-decisiones-ux-ui.md` |
+| Las licencias se revisan **por archivo**: un mismo autor publica con licencias distintas. | Ídem | Ídem |
+| Repos y herramientas descargadas son datos no confiables: se leen antes de usarlos y no se ejecutan sus instaladores a ciegas. Se dice con claridad qué hace y qué no una herramienta (brag genera texto, no video). | 2026-12-07 | Revisión manual |
+
+---
+
+## 3. Lo que la auditoría dejó abierto
+
+Estas son las deudas de la auditoría que siguen sin resolver. Están en `backlog.md`.
+
+| Hallazgo | Épica | Riesgo mientras siga abierto |
+| :--- | :--- | :--- |
+| P1-4 · Primer uso sin briefing: la app abre en Jarvis vacío | E-2 · Home "Hoy" | El PM tiene que preguntar para saber qué cambió. |
+| P1-6 · La sincronización cada 3 h no corre en Vercel serverless | E-4 · Vercel Cron o worker | Los repos solo se actualizan al pedirlo. |
+| P1-8 · La reconciliación depende del formato de `backlog.md` | E-5 · *Work Item* con conectores | **Bloqueo principal para replicar a empresas.** |
+| Despliegue · Preview sin `JWT_SECRET`, producción con `ENVIRONMENT=development` | E-8 | CORS acepta `localhost:5173` en producción. |
+| Limitaciones de la auditoría: Jarvis contra la API real, OAuth y PMs reales no se probaron | — | Pueden existir hallazgos no detectados. |
+
+---
+
+## 4. Checklist antes de abrir un PR
+
+- [ ] ¿Toda ruta nueva con proyecto usa `project_guard` y tiene prueba de acceso ajeno (404)?
+- [ ] ¿Toda acción nueva que escribe fuera del sistema o tiene costo pasa por aprobación?
+- [ ] ¿Todo error nuevo tiene `code` y traducción en es y en?
+- [ ] ¿Ningún estado se muestra en verde o "cumple" sin datos que lo respalden?
+- [ ] ¿Algún número o lista está escrito a mano cuando existe un registro que lo genera?
+- [ ] ¿Sin scroll horizontal en los cuatro anchos, foco visible y 44 px?
+- [ ] ¿Lo que dice la copia (landing, anuncios) está verificado en el código?
+- [ ] ¿Ningún PR (tampoco de Dependabot) se mezcla con CI en rojo?
+- [ ] ¿CI en verde, y tras desplegar, `/health` de producción revisado?
