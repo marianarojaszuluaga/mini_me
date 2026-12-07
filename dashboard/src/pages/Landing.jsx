@@ -54,6 +54,9 @@ const ICONS = {
   metrics: svg(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
 };
 
+const VIDEO_SRC = "/media/mini-me-recorrido.mp4";
+const VIDEO_POSTER = "/media/mini-me-recorrido-poster.jpg";
+
 const WORKS = ["health", "reconcile", "jarvis", "integrations", "team", "security", "metrics", "language"];
 const STEPS = ["connect", "reconcile", "approve"];
 
@@ -487,8 +490,8 @@ export default function Landing({ onAuthenticated, externalError }) {
               <a className="lp-btn lp-btn-primary" href="#acceso">
                 {t("landing.hero.ctaEnter")}
               </a>
-              <a className="lp-link" href="#como-funciona">
-                {t("landing.hero.ctaHow")} <span aria-hidden="true">›</span>
+              <a className="lp-link" href="#video">
+                {t("landing.hero.ctaVideo")} <span aria-hidden="true">›</span>
               </a>
             </div>
           )}
@@ -534,6 +537,29 @@ export default function Landing({ onAuthenticated, externalError }) {
               ))}
             </div>
           </div>
+        </section>
+
+        <section className="lp-video" id="video" aria-labelledby="lp-video-title">
+          <div className="lp-section-head" data-reveal>
+            <h2 id="lp-video-title">{t("landing.video.title")}</h2>
+            <p>{t("landing.video.body")}</p>
+          </div>
+          <figure className="lp-video-frame" data-reveal>
+            {/* Sin autoplay: se reproduce solo si la persona lo pide (movimiento responsable). */}
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={VIDEO_POSTER}
+              aria-label={t("landing.video.label")}
+              aria-describedby="lp-video-desc"
+            >
+              <source src={VIDEO_SRC} type="video/mp4" />
+            </video>
+            <figcaption id="lp-video-desc" className="lp-caption">
+              {t("landing.video.caption")}
+            </figcaption>
+          </figure>
         </section>
 
         <section className="lp-works" aria-labelledby="lp-works-title">

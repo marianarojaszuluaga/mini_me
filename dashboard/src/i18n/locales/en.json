@@ -35,7 +35,7 @@
       "title": "Every project, backed by evidence.",
       "body": "Mini me connects your repositories and Basecamp, compares what was promised with what was delivered, and tells you which project needs attention. Jarvis proposes; you decide.",
       "ctaEnter": "Sign in",
-      "ctaHow": "See how it works"
+      "ctaVideo": "Watch the video (1 min)"
     },
     "demo": {
       "windowTitle": "Mini me · Projects",
@@ -121,7 +121,13 @@
       "body": "Mini me is private: only people invited by their team can get in. If you already have an account, sign in."
     },
     "footer": "Strategic operations orchestrator, with Jarvis.",
-    "or": "or"
+    "or": "or",
+    "video": {
+      "title": "See it in one minute",
+      "body": "A tour of the real app: the landing page, signing in, projects with their health light, inviting someone to the team, and Jarvis.",
+      "label": "Video: a tour of Mini me",
+      "caption": "Silent video with demo data. On-screen text is in Spanish."
+    }
   },
   "sidebar": {
     "brandName": "Mar en internet",

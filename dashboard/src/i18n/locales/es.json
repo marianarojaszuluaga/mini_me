@@ -35,7 +35,7 @@
       "title": "Cada proyecto, con evidencia.",
       "body": "Mini me conecta tus repositorios y Basecamp, compara lo que se prometió con lo que se entregó y te dice qué proyecto necesita atención. Jarvis propone; tú decides.",
       "ctaEnter": "Entrar",
-      "ctaHow": "Ver cómo funciona"
+      "ctaVideo": "Ver el video (1 min)"
     },
     "demo": {
       "windowTitle": "Mini me · Proyectos",
@@ -121,7 +121,13 @@
       "body": "Mini me es privado: solo entran las personas invitadas por su equipo. Si ya tienes cuenta, inicia sesión."
     },
     "footer": "Orquestador de operaciones estratégicas, con Jarvis.",
-    "or": "o"
+    "or": "o",
+    "video": {
+      "title": "Míralo en un minuto",
+      "body": "Un recorrido por la app real: el landing, el inicio de sesión, los proyectos con su semáforo, la invitación de una persona al equipo y Jarvis.",
+      "label": "Video: recorrido por Mini me",
+      "caption": "Video sin audio, con datos de demo. Los textos en pantalla están en español."
+    }
   },
   "sidebar": {
     "brandName": "Mar en internet",

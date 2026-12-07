@@ -700,3 +700,25 @@
 html:has(.lp) {
   scroll-behavior: smooth;
 }
+
+/* ---- video del recorrido ---- */
+.lp-video {
+  max-width: var(--lp-width);
+  margin: 0 auto;
+  padding: var(--space-24x) var(--lp-gutter) 0;
+}
+.lp-video-frame {
+  max-width: 980px;
+  margin: 0 auto;
+  border-radius: var(--radius-material-fullscreen);
+  background: hsl(var(--bg-2));
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+.lp-video-frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: hsl(var(--bg-2));
+}
