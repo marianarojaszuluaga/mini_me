@@ -127,7 +127,7 @@
   text-decoration: underline;
 }
 .btn-link:hover {
-  color: hsl(var(--accent-ink, var(--accent)));
+  color: hsl(var(--text));
 }
 
 .oauth-row {

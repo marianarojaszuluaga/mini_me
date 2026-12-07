@@ -181,13 +181,37 @@ Patrones a conservar en la próxima iteración:
 - La solicitud responde siempre lo mismo y tiene un campo trampa: no filtra
   quién tiene cuenta.
 
-## Deuda (fuera de esta superficie)
+## Deuda (fuera de esta superficie): resuelta el mismo día (E-9)
 
-Los mismos dos problemas de contraste existen en las pantallas de la app
-(superficie utilitaria):
-- `--text-3` da 3.2:1 en claro;
-- el texto blanco sobre el acento da 2.9:1 en oscuro con el verde y 2.7:1 con el
-  naranja, en `.btn-primary` y los demás botones llenos.
+Los mismos problemas existían en las pantallas de la app, y el escaneo de cada
+texto visible (Jarvis, Proyectos, detalle, Analítica, Configuración) encontró
+más. Por ejemplo, con claro y verde:
 
-La corrección del landing está limitada a `.lp` para no cambiar la app sin
-revisarla. La deuda queda registrada en `backlog.md` (E-9).
+| Elemento | Contraste |
+| :--- | :--- |
+| Notas de Analítica (`--ds-gray-700`) | 3.1:1 |
+| Pestañas del detalle (`--ds-gray-800`) | 3.9:1 |
+| "Archivar proyecto" (blanco sobre `--ds-red-700`) | 3.9:1 |
+| `--text-3` | 3.2:1 |
+
+Corrección en `design-tokens.css`, para toda la app:
+- `--accent` (texto) y `--accent-fill` (fondos con texto blanco) limitan la
+  luminosidad según el tema, como se describe en C-2.
+- `--accent-soft` toma el tono elegido (antes era siempre verde).
+- `--text-3` en claro baja a 44%.
+- `--ds-gray-700` en claro baja a 44% y `--ds-gray-800` a 40%; en oscuro,
+  `--ds-gray-800` sube a 62%.
+- Nuevo `--danger-fill`, con 5.6:1 bajo texto blanco.
+
+Corrección en las reglas:
+- `.btn-accent` y el idioma activo del sidebar usan `--accent-ink` sobre
+  `--accent-fill`. Antes, en oscuro, ponían texto oscuro sobre el acento.
+- La pestaña activa del detalle usa el acento en vez de un azul fijo: un color,
+  un significado.
+- El contador del sidebar hereda el color del ítem activo.
+- `.btn-link:hover` ya no se vuelve blanco sobre blanco en tema claro.
+
+Resultado: **0 fallas** con los 4 colores en los 2 temas. El landing usa ahora
+los tokens globales, sin copias propias. El smoke de CI vigila el contraste en
+claro/naranja y oscuro/verde. Se comprobó que el chequeo falla si vuelve el gris
+anterior.

@@ -319,8 +319,8 @@
   cursor: pointer;
 }
 .p1-scope-toggle button.active {
-  background: hsl(var(--accent));
-  color: hsl(var(--accent-ink, 0 0% 100%));
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--accent-ink));
   border-color: transparent;
 }
 .p1-scope-toggle button:disabled {
