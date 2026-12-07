@@ -1,26 +1,6 @@
 {
   "landing": {
     "brand": "Mini me",
-    "tagline": "Everything in one place. Orquestrador for Strategic Operations with Jarvis Mode.",
-    "featuresTitle": "Everything connected in one place",
-    "features": {
-      "integrations": {
-        "title": "Real integrations",
-        "body": "GitHub, Bitbucket, Basecamp and Google actually connected — no mockups."
-      },
-      "agents": {
-        "title": "Specialized agents",
-        "body": "A team of AI agents that execute project phases for you."
-      },
-      "chat": {
-        "title": "Jarvis, your conversational chat",
-        "body": "Ask about the real status of your projects, in plain language."
-      },
-      "qa": {
-        "title": "Built-in QA",
-        "body": "Automatic reconciliation between what's claimed done and the real evidence."
-      }
-    },
     "loginTitle": "Sign in",
     "registerTitle": "Create account",
     "email": "Email",
@@ -45,6 +25,108 @@
     "invite": {
       "toProject": "You were invited to the project \"{{project}}\" as {{role}}.",
       "toPlatform": "You were invited to Mini me."
+    },
+    "nav": {
+      "language": "Language",
+      "enter": "Sign in"
+    },
+    "hero": {
+      "eyebrow": "Strategic operations",
+      "title": "Every project, backed by evidence.",
+      "body": "Mini me connects your repositories and Basecamp, compares what was promised with what was delivered, and tells you which project needs attention. Jarvis proposes; you decide.",
+      "ctaEnter": "Sign in",
+      "ctaVideo": "Watch the video (1 min)"
+    },
+    "demo": {
+      "windowTitle": "Mini me · Projects",
+      "caption": "The Projects view exactly as you see it after signing in. Sample data.",
+      "p1": "Customer portal",
+      "p1Phase": "Phase 4 · Development",
+      "p2": "Mobile app",
+      "p2Phase": "Phase 3 · Technical design",
+      "p3": "Payments migration",
+      "p3Phase": "Phase 5 · QA",
+      "p4": "Intranet",
+      "p4Phase": "Phase 1 · Discovery"
+    },
+    "how": {
+      "title": "How it works",
+      "body": "Three steps, no spreadsheets or hand-written reports.",
+      "connect": {
+        "title": "Connect your sources",
+        "body": "GitHub and Bitbucket repositories, plus Basecamp Card Tables. Repositories sync every 3 hours and whenever you ask.",
+        "synced": "Synced",
+        "rows": {
+          "github": "GitHub · customer-portal",
+          "bitbucket": "Bitbucket · mobile-app",
+          "basecamp": "Basecamp · Sprint Card Table"
+        }
+      },
+      "reconcile": {
+        "title": "Reconcile promises with delivery",
+        "body": "Every acceptance criterion is matched against the tests in your repositories that verify it. Mini me never marks something as met without proof.",
+        "rows": {
+          "ac1": "AC-01 · Customer downloads their invoice",
+          "ac2": "AC-02 · Pay with a saved card",
+          "ac3": "AC-03 · Email notice on approval"
+        }
+      },
+      "approve": {
+        "title": "Jarvis proposes, you approve",
+        "body": "Ask Jarvis about the real state of your projects. When it wants to act, the action waits for your approval; nothing runs on its own.",
+        "summary": "Save to memory: “The payments team ships on Fridays.”"
+      }
+    },
+    "works": {
+      "title": "What already works today",
+      "body": "None of this is a promise: it is in production.",
+      "items": {
+        "health": {
+          "title": "Health traffic light",
+          "body": "Failing, missing evidence, traced or no data, computed with clear rules. An empty project is never green."
+        },
+        "reconcile": {
+          "title": "Criteria reconciliation",
+          "body": "Acceptance criteria against the tests that verify them, with the reason for each state in plain sight."
+        },
+        "jarvis": {
+          "title": "Jarvis with human approval",
+          "body": "Natural-language chat about your projects, with an approval queue and a history of who decided what."
+        },
+        "integrations": {
+          "title": "Real integrations",
+          "body": "GitHub, Bitbucket and Basecamp, including posting the sprint summary to the Message Board."
+        },
+        "team": {
+          "title": "Team and roles",
+          "body": "Owner, PM and viewer per project. Everyone sees only their projects and does only what their role allows."
+        },
+        "security": {
+          "title": "Invitation-only access",
+          "body": "No open sign-up: single-use links that expire in 7 days, signed sessions and, if you enable it, Google sign-in."
+        },
+        "metrics": {
+          "title": "Analytics and traceability",
+          "body": "Usage, agent evaluations and reconciliation runs, with the original event behind every number."
+        },
+        "language": {
+          "title": "Spanish and English",
+          "body": "The whole interface in both languages, with dates and numbers in each one's format."
+        }
+      }
+    },
+    "access": {
+      "title": "Enter your workspace",
+      "welcomeTitle": "We were expecting you",
+      "body": "Mini me is private: only people invited by their team can get in. If you already have an account, sign in."
+    },
+    "footer": "Strategic operations orchestrator, with Jarvis.",
+    "or": "or",
+    "video": {
+      "title": "See it in one minute",
+      "body": "A tour of the real app: the landing page, signing in, projects with their health light, inviting someone to the team, and Jarvis.",
+      "label": "Video: a tour of Mini me",
+      "caption": "Silent video with demo data. On-screen text is in Spanish."
     }
   },
   "sidebar": {
