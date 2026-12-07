@@ -108,6 +108,28 @@ let viewer;
   await context.close();
 }
 
+// E-2 · Home "Hoy": la app abre ahí, con el proyecto que pide atención y Jarvis a un clic.
+{
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: "es-ES" });
+  await context.addInitScript((t) => localStorage.setItem("ORQ_APP_KEY", t), owner);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto(APP);
+  await page.locator(".today h1").waitFor();
+  check(await page.locator("#today-approvals").isVisible(), "hoy: muestra las aprobaciones pendientes");
+  const row = page.locator(".today-row", { hasText: project.name });
+  await row.waitFor();
+  check((await row.boundingBox()).height >= 44, "hoy: la fila del proyecto mide ≥44 px");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(overflow <= 0, `hoy 375: sin scroll horizontal (${overflow}px)`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/today-375.png`, fullPage: true });
+  await row.click();
+  await page.locator(".pd-drilldown h2", { hasText: project.name }).waitFor();
+  check(errors.length === 0, `hoy: sin errores JS ${errors.join(" | ")}`);
+  await context.close();
+}
+
 async function openProject(token, viewport, label) {
   const context = await browser.newContext({ viewport, locale: "es-ES" });
   await context.addInitScript((t) => localStorage.setItem("ORQ_APP_KEY", t), token);
@@ -205,6 +227,9 @@ for (const [scheme, accentName, accent] of [["light", "naranja", "35,100%,45%"],
   }, [owner, accent]);
   const app = await ctx2.newPage();
   await app.goto(APP);
+  await app.locator(".today-row", { hasText: project.name }).waitFor();
+  const today = await app.evaluate(lowContrastTexts);
+  check(today.length === 0, `${label}: Hoy ≥4.5:1 ${today.join(" | ")}`);
   await app.locator(".sidebar-nav-item", { hasText: /Proyectos|Projects/ }).click();
   await app.locator(".pv-card", { hasText: project.name }).click();
   await app.locator(".pd-drilldown h2", { hasText: project.name }).waitFor();

@@ -64,6 +64,11 @@ export default class ApiClient {
     return this.request(`/projects/summary${includeArchived ? "?include_archived=true" : ""}`);
   }
 
+  // E-2 · Home "Hoy": proyectos que piden atención, alertas abiertas y decisiones desde `since`.
+  getToday(since) {
+    return this.request(`/today${since ? `?since=${encodeURIComponent(since)}` : ""}`);
+  }
+
   // HU-AUD-002: cola de aprobaciones de Jarvis.
   // status: pending | approved | rejected | failed | resolved (historial, más reciente primero).
   getApprovals(status = "pending", { limit } = {}) {
