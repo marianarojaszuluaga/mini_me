@@ -31,9 +31,9 @@
       "enter": "Sign in"
     },
     "hero": {
-      "eyebrow": "Strategic operations",
-      "title": "Every project, backed by evidence.",
-      "body": "Mini me connects your repositories and Basecamp, compares what was promised with what was delivered, and tells you which project needs attention. Jarvis proposes; you decide.",
+      "eyebrow": "For Project Managers",
+      "title": "Know which project needs you. And why.",
+      "body": "Mini me is the tool for Project Managers who run several projects at once. It brings your repositories, Basecamp and meeting notes into one place, shows you which project is at risk and on what evidence, and Jarvis helps you act, always with your approval.",
       "ctaEnter": "Sign in",
       "ctaVideo": "Watch the video (1 min)"
     },
@@ -127,6 +127,50 @@
       "body": "A tour of the real app: the landing page, signing in, projects with their health light, inviting someone to the team, and Jarvis.",
       "label": "Video: a tour of Mini me",
       "caption": "Silent video with demo data. On-screen text is in Spanish."
+    },
+    "why": {
+      "title": "Why Mini me exists",
+      "body": "Running several projects today means chasing information and trusting reports nobody can check.",
+      "items": {
+        "scattered": {
+          "pain": "Information is scattered across GitHub, Basecamp, meeting notes and chats.",
+          "title": "Everything in one place",
+          "body": "Mini me connects your sources and organizes them by project. No more opening five tools to know how something is going."
+        },
+        "evidence": {
+          "pain": "“Done” isn't always done.",
+          "title": "Evidence, not opinions",
+          "body": "Every acceptance criterion is checked against the tests that verify it. The traffic light comes from that, not from the mood of the meeting."
+        },
+        "reporting": {
+          "pain": "Preparing each project's status eats your morning.",
+          "title": "Less time reporting",
+          "body": "Ask Jarvis how a project is going and it answers citing where every fact came from."
+        },
+        "control": {
+          "pain": "An AI acting on its own is a risk with client projects.",
+          "title": "You stay in control",
+          "body": "Nothing is published or run without your approval, and there is a record of who decided what."
+        }
+      }
+    },
+    "for": {
+      "title": "Built for whoever answers for the projects",
+      "body": "Everyone joins by invitation and sees only what concerns them.",
+      "items": {
+        "pm": {
+          "title": "Project Manager",
+          "body": "Sees the real state of their projects, asks Jarvis, approves what it proposes and invites the team with the right role."
+        },
+        "lead": {
+          "title": "Leadership or PMO",
+          "body": "Sees the whole portfolio with the reason behind every alert, and invites new people to the platform."
+        },
+        "team": {
+          "title": "Team",
+          "body": "Sees only the projects they're part of. As PM they can edit; as viewer, only consult."
+        }
+      }
     }
   },
   "sidebar": {
