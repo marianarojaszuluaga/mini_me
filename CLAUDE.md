@@ -37,6 +37,16 @@ arriba.
 - Motion *flagship* (exploded view, distorsión líquida, partículas, galería en
   espiral, ASCII): sección **D.1**. Solo en `Landing.jsx`, una técnica por
   página, con respaldo estático.
+- Reglas de la auditoría Apple design (sección **G**, de G.1 a G.9). Aplican a todo el dashboard:
+  - contraste con cada color principal personalizable, en claro y oscuro;
+  - 44 px en pantallas táctiles;
+  - errores junto al campo;
+  - sin controles muertos;
+  - textos sin "nosotros";
+  - una sola acción principal;
+  - footer que orienta;
+  - formularios públicos seguros;
+  - auditorías que citan y miden.
 - Imágenes o demos de terceros: solo con autor, licencia y enlace visibles, como
   en la tabla de créditos de D.1. Lo marcado ahí como "Parcial" se confirma en la
   página original antes de publicarlo. Toda fuente nueva se agrega a esa tabla
