@@ -207,7 +207,8 @@ function ApprovalsHistoryModal({ api, open, onClose }) {
   );
 }
 
-function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }) {
+// Reutilizado en el Home "Hoy" (E-2): la misma cola, los mismos permisos.
+export function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group", showTitle = true }) {
   const { t } = useTranslation();
   const { pending, recent, notice, busyId, loadError, resolve } = useApprovals(api);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -225,7 +226,7 @@ function ApprovalsGroup({ api, hideWhenEmpty = false, className = "rail-group" }
   }
   return (
     <div className={`${className} rail-approvals`}>
-      <div className="rail-group-label">{t("chat.approvals.title")}</div>
+      {showTitle && <div className="rail-group-label">{t("chat.approvals.title")}</div>}
       {loadError && <div className="rail-alert-text">{t("chat.approvals.loadError")}</div>}
       {!loadError && pending.length === 0 && (
         <div className="rail-alert-text">{t("chat.approvals.empty")}</div>

@@ -8,6 +8,12 @@ export function formatDateTime(value) {
   return new Date(value).toLocaleString(i18n.language);
 }
 
+/** Fecha sin hora, en el idioma activo (p. ej. "lunes, 7 de diciembre"). */
+export function formatDate(value, options = { weekday: "long", day: "numeric", month: "long" }) {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString(i18n.language, options);
+}
+
 export function formatNumber(value) {
   return Number(value || 0).toLocaleString(i18n.language);
 }

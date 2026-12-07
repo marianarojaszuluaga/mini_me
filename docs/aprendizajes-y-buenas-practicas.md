@@ -100,6 +100,8 @@
 | Nada de emojis como iconos funcionales (las banderas del idioma se cambiaron por texto). | Guía §C, landing | Checklist de la guía |
 | El contraste se mide con **cada** color principal que la persona puede elegir (verde, azul, púrpura, naranja) y en claro y oscuro, no solo con el verde por defecto. Los tokens derivan la luminosidad con `min()`/`max()` en vez de fijar colores. | Auditoría Apple design 2026-12-07 (C-2) | Smoke de CI: contraste del landing y del detalle de proyecto en claro/naranja y oscuro/verde (E-9) |
 | Los errores de un formulario van junto al campo (`aria-invalid` + `aria-describedby`, foco en el campo), no al final. | Auditoría Apple design 2026-12-07 (I-2) | Revisión UI |
+| El escaneo de contraste solo mide lo que está en pantalla: un estado vacío esconde las etiquetas que más riesgo tienen (gravedad, avisos). Se escanea con datos de ejemplo que llenen cada estado; las etiquetas de color usan el tono de texto (`--ds-*-900`), no el de relleno. | Home "Hoy" 2026-12-07: "Media" daba 2.5:1 y "Alta" 4.1:1 en claro, y el smoke no lo vio porque no había alertas | Escaneo con datos de ejemplo (4 acentos × 2 temas) antes del PR; smoke de CI para Hoy |
+| La pantalla de entrada informa sin que haya que preguntar: qué decisión espera, qué proyecto pide atención y qué cambió desde la última visita. Lo "nuevo" se fija una vez por carga de página. | P1-4 → E-2 | `tests/test_today.py`, smoke de CI |
 | Un formulario público sin cuenta (p. ej. "Solicitar acceso") responde siempre igual, tiene campo trampa y tope de pendientes; no publica emails personales. | Solicitud de acceso 2026-12-07 | `tests/test_access_requests.py`, smoke |
 
 ### 2.5 Calidad y entrega
@@ -131,7 +133,6 @@ Estas son las deudas de la auditoría que siguen sin resolver. Están en `backlo
 
 | Hallazgo | Épica | Riesgo mientras siga abierto |
 | :--- | :--- | :--- |
-| P1-4 · Primer uso sin briefing: la app abre en Jarvis vacío | E-2 · Home "Hoy" | El PM tiene que preguntar para saber qué cambió. |
 | P1-6 · La sincronización cada 3 h no corre en Vercel serverless | E-4 · Vercel Cron o worker | Los repos solo se actualizan al pedirlo. |
 | P1-8 · La reconciliación depende del formato de `backlog.md` | E-5 · *Work Item* con conectores | **Bloqueo principal para replicar a empresas.** |
 | Despliegue · Preview sin `JWT_SECRET`, producción con `ENVIRONMENT=development` | E-8 | CORS acepta `localhost:5173` en producción. |

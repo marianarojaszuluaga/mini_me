@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import Sidebar from "./Sidebar/Sidebar.jsx";
 import ChatPanel from "./CommandCenter/ChatPanel.jsx";
 import ProjectsView from "./Projects/ProjectsView.jsx";
+import TodayView from "./Today/TodayView.jsx";
 import LifecycleView from "./Lifecycle/LifecycleView.jsx";
 import AnalyticsDrillDown from "./Analytics/AnalyticsDrillDown.jsx";
 import MarMemoryDrillDown from "./MarMemory/MarMemoryDrillDown.jsx";
@@ -17,6 +18,7 @@ import "./app-shell.css";
  * Integraciones staying a modal (deliberate — see §2's rationale).
  */
 const VIEW_TITLE_KEY = {
+  today: "sidebar.today",
   chat: "sidebar.talkToJarvis",
   projects: "sidebar.projects",
   lifecycle: "sidebar.lifecycle",
@@ -26,7 +28,8 @@ const VIEW_TITLE_KEY = {
 
 export default function AppShell({ api, agents, phases, onLogout }) {
   const { t } = useTranslation();
-  const [view, setView] = useState("chat");
+  // E-2: la app abre en "Hoy"; Jarvis queda a un clic (sidebar y botón de la vista).
+  const [view, setView] = useState("today");
   // HU-AUD-005 (D-07): por debajo de 900px el sidebar es un panel desplazable.
   // En escritorio este estado no tiene efecto visual.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -90,6 +93,16 @@ export default function AppShell({ api, agents, phases, onLogout }) {
           </button>
           <span className="app-shell-topbar-title">{t(VIEW_TITLE_KEY[view] || "sidebar.brandName")}</span>
         </div>
+        {view === "today" && (
+          <TodayView
+            api={api}
+            onNavigate={navigate}
+            onOpenProject={(projectId) => {
+              setLifecycleOpenProjectId(projectId);
+              navigate("projects");
+            }}
+          />
+        )}
         {view === "chat" && <ChatPanel api={api} projects={projects} />}
         {view === "projects" && (
           <ProjectsView

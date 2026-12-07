@@ -231,7 +231,8 @@
       "ok": "Operativo",
       "http": "Caído — /health respondió {{status}}",
       "unreachable": "Caído — el backend no responde"
-    }
+    },
+    "today": "Hoy"
   },
   "projects": {
     "modal": {
@@ -922,5 +923,50 @@
     "empty": "No hay solicitudes pendientes.",
     "invite": "Invitar",
     "dismiss": "Descartar"
+  },
+  "today": {
+    "title": "Hoy",
+    "askJarvis": "Preguntarle a Jarvis",
+    "loadError": "No se pudo cargar el resumen: {{error}}",
+    "retry": "Reintentar",
+    "loading": "Cargando el resumen…",
+    "summary": {
+      "noProjects": "Todavía no hay proyectos. Crea el primero para ver aquí lo que pide atención.",
+      "calm_one": "Tu proyecto está trazado y no tiene alertas abiertas.",
+      "calm_other": "Tus {{count}} proyectos están trazados y no tienen alertas abiertas.",
+      "attention_one": "1 proyecto pide atención",
+      "attention_other": "{{count}} proyectos piden atención",
+      "failing_one": "1 incumple",
+      "failing_other": "{{count}} incumplen",
+      "alerts_one": "1 alerta abierta",
+      "alerts_other": "{{count}} alertas abiertas"
+    },
+    "approvals": {
+      "title": "Aprobaciones pendientes"
+    },
+    "attention": {
+      "title": "Proyectos que piden atención",
+      "noProjects": "No hay proyectos todavía.",
+      "createProject": "Crear proyecto",
+      "none_one": "Tu proyecto está trazado: nada pide atención.",
+      "none_other": "Los {{count}} proyectos están trazados: nada pide atención."
+    },
+    "alerts": {
+      "title": "Alertas abiertas",
+      "none": "No hay alertas abiertas."
+    },
+    "severity": {
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Baja",
+      "unknown": "Sin gravedad"
+    },
+    "new": "Nueva",
+    "source": "Ver fuente",
+    "decisions": {
+      "titleSinceVisit": "Decisiones desde tu última visita",
+      "titleWeek": "Decisiones de los últimos 7 días",
+      "none": "No se registraron decisiones en este periodo."
+    }
   }
 }

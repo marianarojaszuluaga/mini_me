@@ -231,7 +231,8 @@
       "ok": "Operational",
       "http": "Down — /health returned {{status}}",
       "unreachable": "Down — backend not responding"
-    }
+    },
+    "today": "Today"
   },
   "projects": {
     "modal": {
@@ -922,5 +923,50 @@
     "empty": "No pending requests.",
     "invite": "Invite",
     "dismiss": "Dismiss"
+  },
+  "today": {
+    "title": "Today",
+    "askJarvis": "Ask Jarvis",
+    "loadError": "Couldn't load the summary: {{error}}",
+    "retry": "Try again",
+    "loading": "Loading the summary…",
+    "summary": {
+      "noProjects": "There are no projects yet. Create the first one to see here what needs attention.",
+      "calm_one": "Your project is traced and has no open alerts.",
+      "calm_other": "Your {{count}} projects are traced and have no open alerts.",
+      "attention_one": "1 project needs attention",
+      "attention_other": "{{count}} projects need attention",
+      "failing_one": "1 failing",
+      "failing_other": "{{count}} failing",
+      "alerts_one": "1 open alert",
+      "alerts_other": "{{count}} open alerts"
+    },
+    "approvals": {
+      "title": "Pending approvals"
+    },
+    "attention": {
+      "title": "Projects that need attention",
+      "noProjects": "There are no projects yet.",
+      "createProject": "Create project",
+      "none_one": "Your project is traced: nothing needs attention.",
+      "none_other": "All {{count}} projects are traced: nothing needs attention."
+    },
+    "alerts": {
+      "title": "Open alerts",
+      "none": "There are no open alerts."
+    },
+    "severity": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "unknown": "No severity"
+    },
+    "new": "New",
+    "source": "View source",
+    "decisions": {
+      "titleSinceVisit": "Decisions since your last visit",
+      "titleWeek": "Decisions from the last 7 days",
+      "none": "No decisions were logged in this period."
+    }
   }
 }

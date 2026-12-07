@@ -26,6 +26,12 @@ function LanguageSwitch() {
 }
 
 const ICONS = {
+  today: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </svg>
+  ),
   chat: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
@@ -164,6 +170,14 @@ export default function Sidebar({ activeView, onNavigate, onOpenIntegrations, on
 
       <nav className="sidebar-nav">
         <div className="sidebar-nav-label">{t("sidebar.work")}</div>
+        <button
+          className={`sidebar-nav-item ${activeView === "today" ? "active" : ""}`}
+          aria-current={activeView === "today" ? "page" : undefined}
+          onClick={() => onNavigate("today")}
+        >
+          {ICONS.today}
+          {t("sidebar.today")}
+        </button>
         <button
           className={`sidebar-nav-item ${activeView === "projects" ? "active" : ""}`}
           onClick={() => onNavigate("projects")}
