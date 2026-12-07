@@ -13,5 +13,5 @@ upstash-redis>=1.1.0
 # Multi-usuario (2026-09-09): email+password + Google-login JWT auth.
 PyJWT==2.15.1
 bcrypt==5.1.0
-google-auth==2.35.0
+google-auth==2.63.3
 pydantic[email]==2.14.4
