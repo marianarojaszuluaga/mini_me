@@ -115,6 +115,9 @@
   color: hsl(var(--text-3));
   font-variant-numeric: tabular-nums;
 }
+.sidebar-nav-item.active .sidebar-nav-item-count {
+  color: inherit;
+}
 
 .sidebar-nav-standalone {
   margin-top: auto;
@@ -206,8 +209,8 @@
   cursor: pointer;
 }
 .sidebar-lang-option.active {
-  background: hsl(var(--accent));
-  color: hsl(var(--bg));
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--accent-ink));
   border-color: transparent;
 }
 

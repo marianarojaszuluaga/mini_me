@@ -14,29 +14,8 @@
   overflow-x: clip;
 }
 
-/* Auditoría Apple design (2026-12-07, accessibility.md: texto <18pt ≥ 4.5:1).
-   El color principal es personalizable (verde, azul, púrpura, naranja: Settings
-   lo guarda por persona y también se aplica aquí), así que el contraste se
-   asegura para cualquier acento, en claro y en oscuro:
-   - --accent (texto, iconos, foco): en claro, luminosidad ≤32%; en oscuro, ≥65%.
-   - --lp-accent-fill (fondo de botones con texto blanco): ≤32% en ambos.
-   - --text-3 claro (56%) daba 3.2:1 sobre blanco; aquí 44% (≥4.7:1).
-   Medido con los 4 acentos × 2 temas: todo ≥4.5:1. */
-.lp {
-  --text-3: 0, 0%, 44%;
-  --accent: var(--accent-h), var(--accent-s), min(var(--accent-l), 32%);
-  --lp-accent-fill: var(--accent-h), var(--accent-s), min(var(--accent-l), 32%);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not(.light-theme) .lp {
-    --text-3: 0, 0%, 50%;
-    --accent: var(--accent-h), var(--accent-s), max(var(--accent-l), 65%);
-  }
-}
-:root.dark-theme .lp {
-  --text-3: 0, 0%, 50%;
-  --accent: var(--accent-h), var(--accent-s), max(var(--accent-l), 65%);
-}
+/* Contraste: --accent, --accent-fill y --text-3 vienen de design-tokens.css,
+   seguros con cualquier acento y tema (auditoría 2026-12-07, E-9, guía G.1). */
 
 .lp :where(a, button, input, textarea):focus-visible {
   outline: 2px solid hsl(var(--accent));
@@ -120,7 +99,7 @@
   min-height: 36px;
   padding: 0 var(--space-4x);
   border-radius: 100px;
-  background: hsl(var(--lp-accent-fill));
+  background: hsl(var(--accent-fill));
   color: hsl(var(--accent-ink));
   font-weight: 700;
   font-size: 13px;
@@ -174,7 +153,7 @@
 }
 .lp-btn-primary {
   border-color: transparent;
-  background: hsl(var(--lp-accent-fill));
+  background: hsl(var(--accent-fill));
   color: hsl(var(--accent-ink));
 }
 .lp-btn-primary:hover:not(:disabled) {
@@ -460,7 +439,7 @@
   font-weight: 700;
 }
 .lp-fake-btn-primary {
-  background: hsl(var(--lp-accent-fill));
+  background: hsl(var(--accent-fill));
   color: hsl(var(--accent-ink));
   box-shadow: none;
 }

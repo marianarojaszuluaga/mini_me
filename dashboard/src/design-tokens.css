@@ -16,8 +16,8 @@
   --ds-gray-400: 0, 0%, 92%;
   --ds-gray-500: 0, 0%, 79%;
   --ds-gray-600: 0, 0%, 66%;
-  --ds-gray-700: 0, 0%, 56%;
-  --ds-gray-800: 0, 0%, 49%;
+  --ds-gray-700: 0, 0%, 44%; /* E-9: 56% daba 3.1:1 como texto */
+  --ds-gray-800: 0, 0%, 40%; /* E-9: 49% daba 3.9:1 */
   --ds-gray-900: 0, 0%, 30%;
   --ds-gray-1000: 0, 0%, 9%;
 
@@ -111,6 +111,8 @@
 
   --ds-black: #000;
   --ds-white: #fff;
+  --danger-fill: 358, 66%, 45%; /* blanco encima: 5.6:1 (E-9) */
+  --danger-fill-hover: 358, 66%, 40%;
 
   /* Configurable accent (2026-08-14, Mariana: "quiero poder cambiar el color
      principal al verde más oscuro de la paleta" + "que esté en una rueda de
@@ -121,9 +123,17 @@
   --accent-h: 133;
   --accent-s: 50%;
   --accent-l: 28%;
-  --accent: var(--accent-h), var(--accent-s), var(--accent-l);
+  /* Contraste con cualquier acento (E-9, guía UX/UI G.1): la persona elige
+     verde, azul, púrpura o naranja, así que la luminosidad se limita según el
+     uso, sin colores fijos. Medido con 4 acentos × 2 temas, todo ≥4.5:1.
+     - --accent: texto, iconos, foco y bordes. Claro ≤32%; oscuro ≥65%.
+     - --accent-fill: fondo de botones y estados activos con --accent-ink
+       (blanco) encima. ≤32% en ambos temas.
+     - --accent-soft: fondo suave del mismo tono (antes fijo en verde). */
+  --accent: var(--accent-h), var(--accent-s), min(var(--accent-l), 32%);
+  --accent-fill: var(--accent-h), var(--accent-s), min(var(--accent-l), 32%);
   --accent-ink: 0, 0%, 100%;
-  --accent-soft: 120, 60%, 95%;
+  --accent-soft: var(--accent-h), 60%, 95%;
 
   /* Tokens semánticos exactos del mockup acordado ("Mar en internet —
      Rediseño Geist v2") — viven junto a --ds-* en vez de aproximarse a un
@@ -137,7 +147,7 @@
   --border-strong: 0, 0%, 82%;
   --text: 0, 0%, 9%;
   --text-2: 0, 0%, 40%;
-  --text-3: 0, 0%, 56%;
+  --text-3: 0, 0%, 44%; /* 56% daba 3.2:1 sobre blanco; 44% da 4.95:1 (E-9) */
   --blue: 212, 100%, 48%;
   --blue-soft: 212, 100%, 96%;
   --green: 131, 41%, 40%;
@@ -248,7 +258,7 @@
     --ds-gray-500: 0, 0%, 27%;
     --ds-gray-600: 0, 0%, 53%;
     --ds-gray-700: 0, 0%, 56%;
-    --ds-gray-800: 0, 0%, 49%;
+    --ds-gray-800: 0, 0%, 62%;
     --ds-gray-900: 0, 0%, 63%;
     --ds-gray-1000: 0, 0%, 93%;
 
@@ -360,7 +370,8 @@
     --text-2: 0, 0%, 66%;
     --text-3: 0, 0%, 50%;
     --accent-l: 45%;
-    --accent-soft: 136, 50%, 11%;
+    --accent: var(--accent-h), var(--accent-s), max(var(--accent-l), 65%);
+    --accent-soft: var(--accent-h), 50%, 11%;
     --blue: 210, 100%, 62%;
     --blue-soft: 213, 71%, 16%;
     --green: 131, 43%, 57%;
@@ -389,7 +400,7 @@
   --ds-gray-500: 0, 0%, 27%;
   --ds-gray-600: 0, 0%, 53%;
   --ds-gray-700: 0, 0%, 56%;
-  --ds-gray-800: 0, 0%, 49%;
+  --ds-gray-800: 0, 0%, 62%;
   --ds-gray-900: 0, 0%, 63%;
   --ds-gray-1000: 0, 0%, 93%;
 
@@ -501,7 +512,8 @@
   --text-2: 0, 0%, 66%;
   --text-3: 0, 0%, 50%;
   --accent-l: 45%;
-  --accent-soft: 136, 50%, 11%;
+  --accent: var(--accent-h), var(--accent-s), max(var(--accent-l), 65%);
+  --accent-soft: var(--accent-h), 50%, 11%;
   --blue: 210, 100%, 62%;
   --blue-soft: 213, 71%, 16%;
   --green: 131, 43%, 57%;
