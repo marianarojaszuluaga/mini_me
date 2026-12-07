@@ -80,6 +80,31 @@ let viewer;
   await page.locator(".landing-invite-only").waitFor();
   check((await page.locator(".landing-switch-link").count()) === 0, "login: sin enlace para registrarse");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/landing-login-only.png`, fullPage: false });
+  check(
+    (await page.locator(".lp-nav-cta").getAttribute("href")) === "#solicitar",
+    "landing: el CTA del header es Solicitar acceso, no crear cuenta"
+  );
+  await context.close();
+}
+
+// Solicitar acceso desde el landing: queda en la lista del admin.
+{
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: "es-ES" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto(APP);
+  const form = page.locator(".lp-request-card form");
+  await form.locator("input[autocomplete=name]").fill("Pía Smoke");
+  await form.locator("input[type=email]").fill(emailOf("pide"));
+  await form.locator("textarea").fill("Llevo 4 proyectos");
+  await form.locator("button[type=submit]").click();
+  await page.locator(".lp-request-done[role=status]").waitFor();
+  const pending = await call("/access-requests", { token: admin });
+  check(pending.some((r) => r.email === emailOf("pide")), "solicitud: llega a la lista del admin");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(overflow <= 0, `landing 375: sin scroll horizontal (${overflow}px)`);
+  check(errors.length === 0, `solicitud: sin errores JS ${errors.join(" | ")}`);
   await context.close();
 }
 

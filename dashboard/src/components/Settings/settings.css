@@ -70,3 +70,30 @@
 .settings-storage-dot { width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--text-muted, 0 0% 50%)); flex: none; }
 .settings-storage-green .settings-storage-dot { background: hsl(140 60% 40%); }
 .settings-storage-amber .settings-storage-dot { background: hsl(38 92% 50%); }
+
+/* Solicitudes de acceso (admin): quién, cuándo, qué quiere resolver. */
+.access-request-row {
+  align-items: flex-start;
+  gap: var(--space-3x);
+}
+.access-request-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.access-request-meta {
+  color: hsl(var(--text-3));
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.access-request-message {
+  margin: var(--space-1x) 0 0;
+  color: hsl(var(--text-2));
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.access-request-row .pd-member-actions {
+  flex-shrink: 0;
+}
