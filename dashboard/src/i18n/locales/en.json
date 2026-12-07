@@ -9,7 +9,6 @@
     "loginButton": "Sign in",
     "registerButton": "Create account",
     "googleButton": "Continue with Google",
-    "googleNotConfigured": "Google login isn't configured on this server",
     "googleLoading": "Loading Google...",
     "switchToRegister": "Create my account with this invitation",
     "switchToLogin": "I already have an account: sign in",
@@ -21,21 +20,22 @@
     "googleAuthFailed": "Could not sign in with Google",
     "setupTitle": "Create the administrator account",
     "setupBody": "This is a new installation: this first account will manage the rest.",
-    "inviteOnly": "No account? Access is by invitation only: ask your team for a link.",
+    "inviteOnly": "Don't have an account?",
     "invite": {
       "toProject": "You were invited to the project \"{{project}}\" as {{role}}.",
       "toPlatform": "You were invited to Mini me."
     },
     "nav": {
       "language": "Language",
-      "enter": "Sign in"
+      "enter": "Sign in",
+      "request": "Request access"
     },
     "hero": {
       "eyebrow": "For Project Managers",
       "title": "Know which project needs you. And why.",
       "body": "Mini me is the tool for Project Managers who run several projects at once. It brings your repositories, Basecamp and meeting notes into one place, shows you which project is at risk and on what evidence, and Jarvis helps you act, always with your approval.",
-      "ctaEnter": "Sign in",
-      "ctaVideo": "Watch the video (1 min)"
+      "ctaVideo": "Watch the video (1 min)",
+      "ctaRequest": "Request access"
     },
     "demo": {
       "windowTitle": "Mini me · Projects",
@@ -110,17 +110,35 @@
           "body": "Usage, agent evaluations and reconciliation runs, with the original event behind every number."
         },
         "language": {
-          "title": "Spanish and English",
-          "body": "The whole interface in both languages, with dates and numbers in each one's format."
+          "title": "Your way",
+          "body": "Spanish or English, light, dark or automatic theme, and the accent color you choose: green, blue, purple or orange. Saved per person."
         }
       }
     },
     "access": {
-      "title": "Enter your workspace",
+      "title": "Already have an account?",
       "welcomeTitle": "We were expecting you",
-      "body": "Mini me is private: only people invited by their team can get in. If you already have an account, sign in."
+      "body": "Sign in to your workspace. Mini me is private: only people invited by their team can get in."
     },
-    "footer": "Strategic operations orchestrator, with Jarvis.",
+    "footer": {
+      "tagline": "The tool for Project Managers who run several projects at once, with Jarvis.",
+      "navLabel": "Site map",
+      "groups": {
+        "product": "Product",
+        "start": "Get started"
+      },
+      "links": {
+        "why": "Why Mini me",
+        "for": "Who it's for",
+        "how": "How it works",
+        "features": "What already works",
+        "video": "Watch the video",
+        "request": "Request access",
+        "enter": "Sign in"
+      },
+      "legal": "© {{year}} Mini me. Invitation-only access.",
+      "backToTop": "Back to top"
+    },
     "or": "or",
     "video": {
       "title": "See it in one minute",
@@ -171,6 +189,25 @@
           "body": "Sees only the projects they're part of. As PM they can edit; as viewer, only consult."
         }
       }
+    },
+    "request": {
+      "title": "Request access to Mini me",
+      "body": "Mini me is invitation-only while it grows with each team. Say who you are and which projects you run.",
+      "steps": {
+        "send": "Send your request: it takes a minute.",
+        "review": "The person who runs Mini me reviews it.",
+        "invite": "If there's room, they share your invitation link."
+      },
+      "workEmail": "Work email",
+      "company": "Company or team",
+      "message": "What do you want to solve?",
+      "optional": "(optional)",
+      "messagePlaceholder": "E.g. I run 5 projects and don't know which one is at risk until the steering meeting.",
+      "submit": "Send request",
+      "sending": "Sending…",
+      "privacy": "Your details are only used to answer this request.",
+      "sentTitle": "Request sent",
+      "sentBody": "Thanks. The person who runs Mini me will review it and share your invitation link at {{email}}."
     }
   },
   "sidebar": {
@@ -862,7 +899,8 @@
     "invitation_use_login": "You already have an account with that email: sign in to accept the invitation.",
     "registration_invite_only": "Sign-up is by invitation only. Ask your team for a link.",
     "setup_requires_admin_emails": "ADMIN_EMAILS must be set on the server before creating the first account.",
-    "api_key_route_not_allowed": "The App API Key is only for integrations (for example, sending meeting notes). Sign in with your account."
+    "api_key_route_not_allowed": "The App API Key is only for integrations (for example, sending meeting notes). Sign in with your account.",
+    "access_request_not_found": "That access request is no longer pending."
   },
   "invites": {
     "created": "Invitation created for {{email}}",
@@ -877,5 +915,12 @@
       "member": "Member",
       "admin": "Admin"
     }
+  },
+  "accessRequests": {
+    "title": "Access requests",
+    "help": "People who asked for access from the landing page. Invite creates their invitation link (member role) for you to share.",
+    "empty": "No pending requests.",
+    "invite": "Invite",
+    "dismiss": "Dismiss"
   }
 }

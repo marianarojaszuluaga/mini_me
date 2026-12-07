@@ -14,7 +14,31 @@
   overflow-x: clip;
 }
 
-.lp :where(a, button, input):focus-visible {
+/* Auditoría Apple design (2026-12-07, accessibility.md: texto <18pt ≥ 4.5:1).
+   El color principal es personalizable (verde, azul, púrpura, naranja: Settings
+   lo guarda por persona y también se aplica aquí), así que el contraste se
+   asegura para cualquier acento, en claro y en oscuro:
+   - --accent (texto, iconos, foco): en claro, luminosidad ≤32%; en oscuro, ≥65%.
+   - --lp-accent-fill (fondo de botones con texto blanco): ≤32% en ambos.
+   - --text-3 claro (56%) daba 3.2:1 sobre blanco; aquí 44% (≥4.7:1).
+   Medido con los 4 acentos × 2 temas: todo ≥4.5:1. */
+.lp {
+  --text-3: 0, 0%, 44%;
+  --accent: var(--accent-h), var(--accent-s), min(var(--accent-l), 32%);
+  --lp-accent-fill: var(--accent-h), var(--accent-s), min(var(--accent-l), 32%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light-theme) .lp {
+    --text-3: 0, 0%, 50%;
+    --accent: var(--accent-h), var(--accent-s), max(var(--accent-l), 65%);
+  }
+}
+:root.dark-theme .lp {
+  --text-3: 0, 0%, 50%;
+  --accent: var(--accent-h), var(--accent-s), max(var(--accent-l), 65%);
+}
+
+.lp :where(a, button, input, textarea):focus-visible {
   outline: 2px solid hsl(var(--accent));
   outline-offset: 2px;
 }
@@ -96,7 +120,7 @@
   min-height: 36px;
   padding: 0 var(--space-4x);
   border-radius: 100px;
-  background: hsl(var(--accent));
+  background: hsl(var(--lp-accent-fill));
   color: hsl(var(--accent-ink));
   font-weight: 700;
   font-size: 13px;
@@ -104,6 +128,32 @@
 }
 .lp-nav-cta:hover {
   filter: brightness(1.08);
+}
+.lp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2x);
+  color: hsl(var(--text));
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+}
+.lp-nav-link:hover {
+  color: hsl(var(--accent));
+}
+@media (pointer: coarse) {
+  /* Táctil: objetivos de 44pt (accessibility.md › Controls). */
+  .lp-nav-cta,
+  .lp-lang-option {
+    min-height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  /* En teléfonos angostos "Entrar" vive en el footer y bajo el formulario. */
+  .lp-nav-link {
+    display: none;
+  }
 }
 
 /* ---- botones y enlaces ---- */
@@ -124,7 +174,7 @@
 }
 .lp-btn-primary {
   border-color: transparent;
-  background: hsl(var(--accent));
+  background: hsl(var(--lp-accent-fill));
   color: hsl(var(--accent-ink));
 }
 .lp-btn-primary:hover:not(:disabled) {
@@ -410,7 +460,7 @@
   font-weight: 700;
 }
 .lp-fake-btn-primary {
-  background: hsl(var(--accent));
+  background: hsl(var(--lp-accent-fill));
   color: hsl(var(--accent-ink));
   box-shadow: none;
 }
@@ -507,6 +557,13 @@
   align-items: center;
   scroll-margin-top: 52px;
 }
+/* Tras "Solicitar acceso", entrar es la acción secundaria: menos peso. */
+.lp-request + .lp-access {
+  padding-top: 0;
+}
+.lp-request + .lp-access .lp-access-copy h2 {
+  font-size: clamp(24px, 3vw, 32px);
+}
 .lp-access-first {
   padding-top: var(--space-10x);
   padding-bottom: var(--space-10x);
@@ -545,7 +602,13 @@
   color: hsl(var(--text-2));
   font: 600 12px/1.3 var(--font-sans-small);
 }
-.lp-field input {
+.lp-field em {
+  color: hsl(var(--text-3));
+  font-style: normal;
+  font-weight: 500;
+}
+.lp-field input,
+.lp-field textarea {
   min-height: 44px;
   padding: 0 var(--space-3x);
   border: 1px solid hsl(var(--border-strong));
@@ -555,9 +618,31 @@
   font: 500 15px/1.2 var(--font-sans);
   transition: border-color 0.2s var(--lp-ease), box-shadow 0.2s var(--lp-ease);
 }
-.lp-field input:hover {
+.lp-field input[aria-invalid="true"] {
+  border-color: hsl(var(--red, var(--ds-red-900)));
+}
+.lp-field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1x);
+  color: hsl(var(--red, var(--ds-red-900)));
+  font: 500 13px/1.35 var(--font-sans);
+}
+.lp-field-error svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.lp-field textarea {
+  padding: var(--space-3x);
+  line-height: 1.45;
+  resize: vertical;
+}
+.lp-field input:hover,
+.lp-field textarea:hover {
   border-color: hsl(var(--text-3));
 }
+.lp-field textarea:focus-visible,
 .lp-field input:focus-visible {
   outline: none;
   border-color: hsl(var(--accent));
@@ -585,12 +670,6 @@
   flex: 1;
   height: 1px;
   background: hsl(var(--border));
-}
-.landing-google-btn {
-  width: 100%;
-  font-size: 14px;
-  font-weight: 600;
-  color: hsl(var(--text-2));
 }
 .landing-google-btn-container {
   display: flex;
@@ -633,18 +712,237 @@
   font-size: 13px;
 }
 
-/* ---- footer ---- */
-.lp-footer {
+/* ---- solicitar acceso ---- */
+.lp-request {
   max-width: var(--lp-width);
   margin: 0 auto;
-  padding: var(--space-8x) var(--lp-gutter) var(--space-10x);
+  padding: var(--space-24x) var(--lp-gutter) var(--space-16x);
+  display: grid;
+  gap: var(--space-10x);
+  align-items: center;
+  scroll-margin-top: 52px;
+  border-top: 1px solid hsl(var(--border));
+}
+@media (min-width: 900px) {
+  .lp-request {
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: var(--space-16x);
+  }
+}
+.lp-request-copy h2 {
+  margin: 0;
+  font-size: clamp(30px, 4.5vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.lp-request-copy > p {
+  margin: var(--space-4x) 0 0;
+  color: hsl(var(--text-2));
+  font-size: 17px;
+  line-height: 1.55;
+  max-width: 460px;
+}
+.lp-request-steps {
+  margin: var(--space-8x) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: lp-req;
+  display: grid;
+  gap: var(--space-4x);
+}
+.lp-request-steps li {
+  counter-increment: lp-req;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3x);
+  color: hsl(var(--text));
+  font-size: 15px;
+  line-height: 1.5;
+}
+.lp-request-steps li::before {
+  content: counter(lp-req);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: hsl(var(--bg-2));
+  box-shadow: var(--shadow-border);
+  color: hsl(var(--text-2));
+  font: 700 12px/1 var(--font-sans-small);
+}
+.lp-request-card {
+  width: 100%;
+  max-width: 460px;
+  justify-self: center;
+  padding: var(--space-8x) var(--space-6x);
+  border-radius: var(--radius-material-fullscreen);
+  background: hsl(var(--surface));
+  box-shadow: var(--shadow-modal);
+}
+.lp-request-card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3x);
+}
+.lp-request-card form .lp-btn {
+  margin-top: var(--space-2x);
+  width: 100%;
+}
+.lp-request-privacy {
+  margin: 0;
+  color: hsl(var(--text-3));
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.lp-request-card .flag {
+  font-size: 13px;
+}
+.lp-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.lp-request-done {
+  text-align: center;
+  padding: var(--space-6x) 0;
+}
+.lp-request-done-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: hsla(var(--accent), 0.12);
+  color: hsl(var(--accent));
+}
+.lp-request-done-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.lp-request-done h3 {
+  margin: var(--space-4x) 0 var(--space-2x);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.lp-request-done p {
+  margin: 0;
+  color: hsl(var(--text-2));
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.landing-invite-only a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: hsl(var(--accent));
+  font-weight: 700;
+  text-decoration: none;
+}
+.landing-invite-only a:hover {
+  text-decoration: underline;
+}
+
+/* ---- footer ---- */
+.lp-footer {
+  background: hsl(var(--bg-2));
+  border-top: 1px solid hsl(var(--border));
+  color: hsl(var(--text-2));
+  font-size: 13px;
+}
+.lp-footer-inner,
+.lp-footer-legal {
+  max-width: var(--lp-width);
+  margin: 0 auto;
+  padding: 0 var(--lp-gutter);
+}
+.lp-footer-inner {
+  display: grid;
+  gap: var(--space-8x);
+  padding-top: var(--space-12x);
+  padding-bottom: var(--space-8x);
+}
+@media (min-width: 768px) {
+  .lp-footer-inner {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: var(--space-16x);
+  }
+}
+.lp-footer-about .lp-brand {
+  color: hsl(var(--text));
+}
+.lp-footer-about p {
+  margin: var(--space-3x) 0 0;
+  max-width: 340px;
+  line-height: 1.5;
+}
+.lp-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6x);
+}
+.lp-footer-col h2 {
+  margin: 0 0 var(--space-2x);
+  color: hsl(var(--text));
+  font: 700 13px/1.3 var(--font-sans-small);
+}
+.lp-footer-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-footer-col a,
+.lp-footer-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: hsl(var(--text-2));
+  text-decoration: none;
+}
+@media (pointer: fine) {
+  .lp-footer-col a {
+    min-height: 32px;
+  }
+}
+.lp-footer-col a:hover,
+.lp-footer-legal a:hover {
+  color: hsl(var(--text));
+  text-decoration: underline;
+}
+.lp-footer-legal {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3x);
-  border-top: 1px solid hsl(var(--border));
+  gap: 0 var(--space-4x);
+  padding-top: var(--space-2x);
+  padding-bottom: var(--space-6x);
   color: hsl(var(--text-3));
-  font-size: 13px;
+  font-size: 12px;
+}
+/* La línea va alineada al contenido, no a los márgenes laterales. */
+.lp-footer-legal::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--lp-gutter);
+  right: var(--lp-gutter);
+  height: 1px;
+  background: hsl(var(--border));
+}
+@supports (padding: max(0px)) {
+  .lp-footer-legal {
+    padding-bottom: max(var(--space-6x), env(safe-area-inset-bottom));
+  }
 }
 
 /* ---- aparición al entrar en pantalla ---- */

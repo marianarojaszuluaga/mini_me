@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.cron.sync_scheduler import start_scheduler
 from app.routers import (
+    access_requests,
     agents,
     approvals,
     auth,
@@ -61,6 +62,8 @@ app.include_router(agents.router)
 app.include_router(projects.router)
 app.include_router(approvals.router)
 app.include_router(invitations.router)
+# Solicitudes de acceso: enviar es público (landing); gestionarlas, solo admin.
+app.include_router(access_requests.router)
 
 # mar_memory.py: GET/POST /mar/memory, DELETE /mar/memory/{id} — behind the
 # auth dependency (SPEC_JARVIS.md §6.3, §6.5).
