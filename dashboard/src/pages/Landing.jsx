@@ -58,6 +58,11 @@ const VIDEO_SRC = "/media/mini-me-recorrido.mp4";
 const VIDEO_POSTER = "/media/mini-me-recorrido-poster.jpg";
 
 const WORKS = ["health", "reconcile", "jarvis", "integrations", "team", "security", "metrics", "language"];
+// Por qué existe: cada dolor del PM con su respuesta.
+const WHY = ["scattered", "evidence", "reporting", "control"];
+// Para quién: los roles reales de la plataforma (admin, dueño/PM, viewer).
+const FOR = ["pm", "lead", "team"];
+const FOR_ICONS = { pm: "health", lead: "metrics", team: "team" };
 const STEPS = ["connect", "reconcile", "approve"];
 
 // Datos de ejemplo del mock: mismas clases y mismos textos que la vista real de Proyectos.
@@ -509,6 +514,38 @@ export default function Landing({ onAuthenticated, externalError }) {
             </div>
             <figcaption className="lp-caption">{t("landing.demo.caption")}</figcaption>
           </figure>
+        </section>
+
+        <section className="lp-why" id="por-que" aria-labelledby="lp-why-title">
+          <div className="lp-section-head" data-reveal>
+            <h2 id="lp-why-title">{t("landing.why.title")}</h2>
+            <p>{t("landing.why.body")}</p>
+          </div>
+          <ul className="lp-why-grid">
+            {WHY.map((key) => (
+              <li key={key} className="lp-why-item" data-reveal>
+                <p className="lp-why-pain">{t(`landing.why.items.${key}.pain`)}</p>
+                <h3>{t(`landing.why.items.${key}.title`)}</h3>
+                <p>{t(`landing.why.items.${key}.body`)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="lp-for" aria-labelledby="lp-for-title">
+          <div className="lp-section-head" data-reveal>
+            <h2 id="lp-for-title">{t("landing.for.title")}</h2>
+            <p>{t("landing.for.body")}</p>
+          </div>
+          <ul className="lp-for-grid">
+            {FOR.map((key) => (
+              <li key={key} className="lp-for-item" data-reveal>
+                <span className="lp-work-icon">{ICONS[FOR_ICONS[key]]}</span>
+                <h3>{t(`landing.for.items.${key}.title`)}</h3>
+                <p>{t(`landing.for.items.${key}.body`)}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="lp-how" id="como-funciona" aria-labelledby="lp-how-title">

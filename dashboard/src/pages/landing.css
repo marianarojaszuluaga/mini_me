@@ -722,3 +722,58 @@ html:has(.lp) {
   aspect-ratio: 16 / 9;
   background: hsl(var(--bg-2));
 }
+
+/* ---- por qué existe: dolor → respuesta ---- */
+.lp-why,
+.lp-for {
+  max-width: var(--lp-width);
+  margin: 0 auto;
+  padding: var(--space-24x) var(--lp-gutter) 0;
+}
+.lp-why-grid,
+.lp-for-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-10x) var(--space-8x);
+}
+@media (min-width: 900px) {
+  .lp-why-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-16x) var(--space-16x);
+  }
+  .lp-for-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.lp-why-pain {
+  margin: 0 0 var(--space-3x);
+  padding-left: var(--space-3x);
+  border-left: 2px solid hsl(var(--border-strong));
+  color: hsl(var(--text-3));
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.5;
+}
+.lp-why-item h3,
+.lp-for-item h3 {
+  margin: 0 0 var(--space-2x);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.lp-for-item h3 {
+  margin-top: var(--space-3x);
+}
+.lp-why-item > p:last-child,
+.lp-for-item p {
+  margin: 0;
+  color: hsl(var(--text-2));
+  font-size: 16px;
+  line-height: 1.55;
+}
+.lp-for {
+  padding-bottom: var(--space-24x);
+}
