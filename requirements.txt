@@ -7,7 +7,7 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 anthropic==2.17.0
 httpx==0.29.0
-python-dotenv==1.2.2
+python-dotenv==1.2.4
 apscheduler==3.11.3
 upstash-redis>=1.1.0
 # Multi-usuario (2026-09-09): email+password + Google-login JWT auth.
