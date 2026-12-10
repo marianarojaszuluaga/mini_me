@@ -2,7 +2,7 @@
 
 > **Status**: Plan — sin código todavía. Para implementar después de esta sesión.
 > **Origen**: sesión 2026-09-11, trabajo manual con scripts sueltos (`auto_basecamp/`) sobre
-> Development Kanban, Product Kanban y FB Migration (proyecto Proyecto de referencia). Todo lo que se
+> Development Kanban, Product Kanban y Migration (un proyecto de cliente). Todo lo que se
 > hizo ahí a mano/por script debe quedar disponible desde el UI de Minime.
 > **Relacionado**: `SPEC_JARVIS.md` §6.2 (Auth Profiles), `app/services/basecamp_client.py`,
 > `app/routers/projects.py` (endpoints `basecamp-*`), `dashboard/src/components/ProjectDetail/
@@ -52,11 +52,11 @@ Esta spec agrega a Minime:
 
 ### 1.3 Detalle no trivial encontrado hoy (debe quedar reflejado en el diseño)
 - El pool de números **no es por Card Table aislado** — Mariana lo definió como **compartido
-  entre varios Card Tables** (Development Kanban, Product Kanban, FB Migration), con **rangos
-  reservados por tabla** (ej. FB Migration = 200–299, Development Kanban = todo menos 200–301).
+  entre varios Card Tables** (Development Kanban, Product Kanban, Migration), con **rangos
+  reservados por tabla** (ej. Migration = 200–299, Development Kanban = todo menos 200–301).
   Verificar duplicados requiere leer las 3 tablas, no solo la que se está editando.
 - Encontramos números que ya colisionaban entre tablas antes de tocar nada (`Hotfix-299` en
-  Dev Kanban cae dentro del rango 200-299 "dedicado" a FB Migration) — la auditoría debe
+  Dev Kanban cae dentro del rango 200-299 "dedicado" a Migration) — la auditoría debe
   poder señalar esto como hallazgo, no solo prevenir nuevas colisiones.
 - La nomenclatura real en Basecamp es **muy inconsistente** (typos: `HORFIX`, `FotFix`, `Hot
   Fix`, `%Hotfix%`, sin guión, con espacio, mayúsculas/minúsculas mezcladas). El parser tiene
@@ -81,7 +81,7 @@ el proyecto ya tiene vinculado (mismo patrón que `get_card_table_snapshot`).
 
 ### 3.1 Config de nomenclatura (nueva, a nivel de **cuenta de Basecamp**, no por proyecto)
 Los rangos de numeración son un acuerdo del equipo sobre la cuenta completa de Basecamp
-("la organización"), no de un proyecto de Minime — varios proyectos de Minime pueden apuntar a
+(la empresa), no de un proyecto de Minime — varios proyectos de Minime pueden apuntar a
 Card Tables de la misma cuenta y deben compartir el mismo pool.
 
 ```python
@@ -175,7 +175,7 @@ Todo dentro de `ProjectDetail/`, junto a `BasecampPublishSettings.jsx` (mismo pa
 - Botón sobre cada card existente: **"Editar"** → mismo modal, pre-llenado, hace `PUT`.
 
 ### 5.2 `BasecampNomenclatureAudit.jsx` (nuevo) — modal o vista separada, lanzada desde el panel
-- Selector multi de Card Tables a auditar (cross-tabla, ej. las 3 de Proyecto de referencia).
+- Selector multi de Card Tables a auditar (cross-tabla, ej. las 3 de un mismo cliente).
 - Corre `POST .../basecamp-nomenclature-audit`, pinta 3 bloques (igual que el Excel de hoy):
   **Duplicados**, **Sin nomenclatura**, **Fuera de rango / cruzados entre tablas**.
   Cada fila: título actual, título propuesto (editable a mano antes de aplicar), link a la
@@ -215,16 +215,16 @@ Todo dentro de `ProjectDetail/`, junto a `BasecampPublishSettings.jsx` (mismo pa
 ## 7. Decisiones abiertas (confirmar con Mariana antes de construir)
 
 1. **Alcance de "cuenta"**: ¿las `BasecampNomenclatureRule` viven a nivel de cuenta de
-   Basecamp (todas las Card Tables de "la organización" comparten catálogo de reglas) o hay que
-   poder tener reglas independientes por cliente aunque compartan cuenta? (Hoy Proyecto de referencia ya
-   tiene 3 tablas con este esquema; Cliente B/Cliente C podrían necesitar el suyo propio.)
+   Basecamp (todas las Card Tables de una misma empresa comparten catálogo de reglas) o hay que
+   poder tener reglas independientes por cliente aunque compartan cuenta? (Hoy un cliente ya
+   tiene 3 tablas con este esquema; otros podrían necesitar el suyo propio.)
 2. **Quién puede aplicar la auditoría**: ¿cualquiera con acceso al proyecto en Minime, o solo
    quien tiene rol de PM? (Aplica un `PUT` real sobre cards de producción.)
 3. **Traducción automática ES→EN**: hoy se hizo a mano, revisando caso por caso. ¿Vale la pena
    una función de traducción asistida en el audit (con LLM), o se mantiene manual porque el
    volumen de casos reales fue bajísimo (2 de 252)?
 4. **Bulk create**: ¿conviene un parser que lea directamente `milestones-v2.md` /
-   `dod-by-milestone/*.md` (acoplado a la estructura de Proyecto de referencia) o mantenerlo genérico
+   `dod-by-milestone/*.md` (acoplado a la estructura de un cliente) o mantenerlo genérico
    (pegar una tabla) y que la lectura del plan siga siendo un paso asistido aparte?
 
 ---
@@ -233,7 +233,7 @@ Todo dentro de `ProjectDetail/`, junto a `BasecampPublishSettings.jsx` (mismo pa
 
 - Borrar cards (no se necesitó hoy, y es más riesgoso — requeriría confirmación reforzada).
 - Comentarios en cards, adjuntos, subtareas (`steps` dentro de una card — no confundir con los
-  "steps" de milestones de Proyecto de referencia).
+  "steps" de milestones de un cliente).
 - Cualquier automatización que dispare la creación de cards *sin* que alguien revise el preview
   primero — el patrón de hoy (preview → confirmar → aplicar) se mantiene como requisito de
   diseño, no solo como práctica de esta sesión.

@@ -1,4 +1,4 @@
-# Proyecto de referencia - PoC: Bring Info from Basecamp to Code
+# PoC: Bring Info from Basecamp to Code
 
 This is a step-by-step guide to authenticate with the Basecamp API and retrieve data (cards, messages, etc.) using curl.
 
@@ -10,9 +10,9 @@ Before making any API call, you need:
 
 | Field | Value |
 |---|---|
-| Account ID | `5172885` |
-| Project ID | `44382327` |
-| Client ID | `REDACTED_BASECAMP_CLIENT_ID` |
+| Account ID | `YOUR_ACCOUNT_ID` (the number after `3.basecamp.com/` in your Basecamp URL) |
+| Project ID | `YOUR_PROJECT_ID` (the number after `/buckets/` or `/projects/`) |
+| Client ID | `YOUR_CLIENT_ID` (from your app at launchpad.37signals.com) |
 | Client Secret | *(regenerate at launchpad.37signals.com — never expose publicly)* |
 | Access Token | *(obtained in Step 3)* |
 
@@ -23,7 +23,7 @@ Before making any API call, you need:
 Open this URL in your browser and authorize the app:
 
 ```
-https://launchpad.37signals.com/authorization/new?type=web_server&client_id=REDACTED_BASECAMP_CLIENT_ID&redirect_uri=http://localhost&response_type=code
+https://launchpad.37signals.com/authorization/new?type=web_server&client_id=YOUR_CLIENT_ID&redirect_uri=http://localhost&response_type=code
 ```
 
 After authorizing, the browser will redirect to something like:
@@ -41,7 +41,7 @@ Copy the `code` value from the URL — it expires in minutes, use it immediately
 Run this as a single line in Git Bash:
 
 ```bash
-curl -X POST "https://launchpad.37signals.com/authorization/token" -d "type=web_server&client_id=REDACTED_BASECAMP_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET&redirect_uri=http://localhost&code=YOUR_CODE_HERE"
+curl -X POST "https://launchpad.37signals.com/authorization/token" -d "type=web_server&client_id=YOUR_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET&redirect_uri=http://localhost&code=YOUR_CODE_HERE"
 ```
 
 The response will be a JSON with an `access_token`:
@@ -68,7 +68,7 @@ Use the token in the `Authorization: Bearer` header.
 ### Get cards from a column (card table list)
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_ACCESS_TOKEN" "https://3.basecampapi.com/5172885/buckets/44382327/card_tables/lists/COLUMN_ID/cards.json"
+curl -s -H "Authorization: Bearer YOUR_ACCESS_TOKEN" "https://3.basecampapi.com/YOUR_ACCOUNT_ID/buckets/YOUR_PROJECT_ID/card_tables/lists/COLUMN_ID/cards.json"
 ```
 
 Note: Use `card_tables/lists/{id}` — NOT `card_tables/columns/{id}`.
@@ -76,7 +76,7 @@ Note: Use `card_tables/lists/{id}` — NOT `card_tables/columns/{id}`.
 ### Get a message from a message board
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_ACCESS_TOKEN" "https://3.basecampapi.com/5172885/buckets/44382327/messages/MESSAGE_ID.json"
+curl -s -H "Authorization: Bearer YOUR_ACCESS_TOKEN" "https://3.basecampapi.com/YOUR_ACCOUNT_ID/buckets/YOUR_PROJECT_ID/messages/MESSAGE_ID.json"
 ```
 
 ### Verify your token and see your account info
@@ -87,22 +87,13 @@ curl -s -H "Authorization: Bearer YOUR_ACCESS_TOKEN" "https://launchpad.37signal
 
 ---
 
-## Known Column IDs — Development Kanban (Card Table: 9175270356)
+## Finding Column IDs
 
-| Column Name | Column ID | Cards URL |
-|---|---|---|
-| Figuring it out | `9175270358` | `.../card_tables/lists/9175270358/cards.json` |
-| Not now | `9175270360` | `.../card_tables/lists/9175270360/cards.json` |
-| To-Do | `9175270361` | `.../card_tables/lists/9175270361/cards.json` |
-| Current Sprint | `9189476932` | `.../card_tables/lists/9189476932/cards.json` |
-| In progress | `9175270366` | `.../card_tables/lists/9175270366/cards.json` |
-| Ready for testing | `9189492964` | `.../card_tables/lists/9189492964/cards.json` |
-| QA Testing | `9189481770` | `.../card_tables/lists/9189481770/cards.json` |
-| Rechazado por QA | `9189481100` | `.../card_tables/lists/9189481100/cards.json` |
-| QA Approved | `9189482585` | `.../card_tables/lists/9189482585/cards.json` |
-| UAT Testing / Sandbox | `9189483373` | `.../card_tables/lists/9189483373/cards.json` |
-| Redy to Deploy | `9189484543` | `.../card_tables/lists/9189484543/cards.json` |
-| Production | `9175270369` | `.../card_tables/lists/9175270369/cards.json` |
+Each column of a Card Table is a "list". To get their IDs, read the Card Table and look at its `lists`:
+
+```bash
+curl -s -H "Authorization: Bearer YOUR_ACCESS_TOKEN" "https://3.basecampapi.com/YOUR_ACCOUNT_ID/buckets/YOUR_PROJECT_ID/card_tables/CARD_TABLE_ID.json"
+```
 
 ---
 

@@ -90,7 +90,7 @@ Pendiente de ejecutar (documentado aquí, no corrido automáticamente porque
 requiere decidir la contraseña/flujo de primer login de Mariana):
 
 1. Crear el usuario de Mariana: `auth_service.create_user(storage, email=
-   "persona@empresa.example", password=<ella la define en su primer
+   "tu-correo@empresa.example", password=<ella la define en su primer
    /auth/register>, name="Mariana Rojas", role="owner")`.
 2. Backfill: para cada proyecto en `storage/projects.json` sin `owner_user_id`,
    setear `owner_user_id = <id de Mariana>`. Mismo backfill para

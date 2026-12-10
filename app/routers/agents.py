@@ -338,13 +338,13 @@ async def orchestrate(
 # de lo que los agentes anteriores + la reconciliación produjeron de verdad.
 _QA_SWEEP_AGENTS = ["moni", "rena", "sara", "xime"]
 
-# Modo "release" (2026-08-24, esquema real de Proyecto de referencia): consistencia
+# Modo "release" (2026-08-24, esquema real de un proyecto de referencia): consistencia
 # de marca/diseño/copy/contenido, corrida 1×/release en vez de por proyecto.
 _QA_RELEASE_AGENTS = ["sara", "xime", "vane"]
 
 # Criterion-based prompt (2026-08-24) — reemplaza el "corré tu verificación"
-# genérico por el formato real que usa el QA de Proyecto de referencia
-# (planning-fb/qa/QA-EXECUTION-TEMPLATE.md): cada scenario es un criterio
+# genérico por el formato real que usa el QA de un proyecto de referencia
+# (su QA-EXECUTION-TEMPLATE.md): cada scenario es un criterio
 # testeable, validado por los 3 checks T/UX/HU, nunca prosa libre.
 _CRITERIA_TABLE_INSTRUCTIONS = (
     "Formato obligatorio de salida: una tabla Markdown con columnas "
@@ -391,7 +391,7 @@ async def run_qa_sweep(
     con su propio resultado o error, y pau arma el reporte con lo que sí
     haya salido real.
 
-    `scope=release` (2026-08-24, esquema de Proyecto de referencia): corre el set de
+    `scope=release` (2026-08-24, esquema de un proyecto de referencia): corre el set de
     agentes de consistencia cross-cutting (marca/diseño/copy/contenido) en
     vez de la cadena por-proyecto — pensado para correr 1×/release, no por
     HU. `scope=project` (default) es el flujo original."""
@@ -468,7 +468,7 @@ async def run_qa_sweep(
 
 @router.post("/projects/{project_id}/qa-sweeps/{sweep_id}/signoff", dependencies=[Depends(project_guard("edit"))])
 async def signoff_qa_sweep(project_id: str, sweep_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    """Sign-off humano real (2026-08-24, esquema de Proyecto de referencia) — un ciclo
+    """Sign-off humano real (2026-08-24, esquema de un proyecto de referencia) — un ciclo
     de QA no queda "cerrado" solo porque el gate mecánico dio APPROVED;
     hace falta que una persona (PM o Tech Lead) lo firme explícitamente."""
     reviewer = body.get("reviewer")
