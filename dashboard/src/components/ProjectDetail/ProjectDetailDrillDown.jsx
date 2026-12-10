@@ -5,6 +5,7 @@ import Modal from "../Modal/Modal.jsx";
 import DestructiveActionModal from "../Modal/DestructiveActionModal.jsx";
 import { AlertIcon, CheckIcon } from "../icons.jsx";
 import { BasecampPublishSettings, SprintPublicationStatus } from "./BasecampPublishSettings.jsx";
+import BasecampNomenclature from "./BasecampNomenclature.jsx";
 import MembersSection from "./MembersSection.jsx";
 import "../CommandCenter/command-center.css";
 
@@ -1092,6 +1093,7 @@ function BasecampSection({ api, project, onProjectUpdated }) {
           {!readOnly && <button type="button" className="btn-link" onClick={handleUnlink}>{t("projectDetail.basecamp.unlink")}</button>}
           <BasecampMirrorCard api={api} project={project} />
           <BasecampSprintCard api={api} project={project} />
+          <BasecampNomenclature api={api} project={project} canEdit={!readOnly} />
           {!readOnly && <BasecampPublishSettings api={api} project={project} />}
           {(existing.selectedCardTableIds || []).map((sprintId) => (
             <SprintPublicationStatus
