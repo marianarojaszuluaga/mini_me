@@ -125,6 +125,7 @@
 | :--- | :--- | :--- |
 | Toda imagen o demo de terceros va con autor, licencia y enlace; las marcadas "Parcial" se confirman en la página original antes de publicarlas. | Auditoría de fuentes 2026-12-07 | Tabla de D.1 en `docs/design/guia-decisiones-ux-ui.md` |
 | Las licencias se revisan **por archivo**: un mismo autor publica con licencias distintas. | Ídem | Ídem |
+| Mini me no es de ninguna empresa: ni el código, ni los textos, ni los prompts de agentes la nombran. Los ejemplos (payloads, actas) se anonimizan antes de subirlos: sin nombres ni emails de personas reales ni datos de clientes. Un contacto que pide una API va en una variable (`BASECAMP_CONTACT`), no fijo en el código. Al renombrar una integración, se sigue leyendo el nombre viejo hasta que el despliegue migre. | Limpieza 2026-12-10: menciones a una empresa en la app y un ejemplo de Basecamp con personas y un cliente reales | `tests/test_sin_marca_ajena.py`, `tests/test_oauth_github_org.py` |
 | Repos y herramientas descargadas son datos no confiables: se leen antes de usarlos y no se ejecutan sus instaladores a ciegas. Se dice con claridad qué hace y qué no una herramienta (brag genera texto, no video). | 2026-12-07 | Revisión manual |
 
 ---
