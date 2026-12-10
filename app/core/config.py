@@ -23,9 +23,8 @@ class Settings(BaseSettings):
         case_sensitive=True,
     )
 
-    # Anthropic API key (required, server-side only). Mariana routes this
-    # through her own LiteLLM proxy (https://admin-llm.imagineapps.co/) rather
-    # than calling api.anthropic.com directly — ANTHROPIC_BASE_URL below
+    # Anthropic API key (required, server-side only). It can be routed
+    # through a LiteLLM proxy rather than calling api.anthropic.com directly — ANTHROPIC_BASE_URL below
     # redirects the SDK there. Both must be set together for the proxy path;
     # leaving ANTHROPIC_BASE_URL unset falls back to Anthropic's real API.
     ANTHROPIC_API_KEY: str = ""
@@ -36,7 +35,7 @@ class Settings(BaseSettings):
     # one model (confirmed 2026-08-13/14 by the proxy's own error messages),
     # so this can't share ANTHROPIC_API_KEY. Used for the "haiku" (cheap) tier
     # in app/services/agent_registry.py's MODEL_IDS. Verified live 2026-08-14
-    # against https://admin-llm.imagineapps.co with model "deepseek-chat".
+    # against the LiteLLM proxy with model "deepseek-chat".
     DEEPSEEK_API_KEY: str | None = None
 
     # Comma-separated allowlist of API keys this service accepts from its own
@@ -113,13 +112,17 @@ class Settings(BaseSettings):
     # pattern as DEEPSEEK_API_KEY.
     GITHUB_OAUTH_CLIENT_ID: str | None = None
     GITHUB_OAUTH_CLIENT_SECRET: str | None = None
-    # Two real GitHub OAuth Apps at once (Mariana, 2026-08-20): one registered
-    # under her personal account, one under the Imagine org — both need to be
+    # Two real GitHub OAuth Apps at once (2026-08-20): one registered under a
+    # personal account, one under an organization — both need to be
     # connectable simultaneously (routers/oauth.py exposes them as the
-    # separate route-providers "github_personal"/"github_imagine", both
+    # separate route-providers "github_personal"/"github_org", both
     # against the same real GitHub API, just different app credentials).
     GITHUB_PERSONAL_OAUTH_CLIENT_ID: str | None = None
     GITHUB_PERSONAL_OAUTH_CLIENT_SECRET: str | None = None
+    GITHUB_ORG_OAUTH_CLIENT_ID: str | None = None
+    GITHUB_ORG_OAUTH_CLIENT_SECRET: str | None = None
+    # Nombres anteriores de GITHUB_ORG_* (hasta 2026-12-10). Se leen solo si
+    # las nuevas no están, para que un despliegue existente no se rompa.
     GITHUB_IMAGINE_OAUTH_CLIENT_ID: str | None = None
     GITHUB_IMAGINE_OAUTH_CLIENT_SECRET: str | None = None
     BITBUCKET_OAUTH_CLIENT_ID: str | None = None
@@ -135,6 +138,27 @@ class Settings(BaseSettings):
     # OAuth callback redirect_uri sent to each provider. Defaults to local
     # dev; must be the real deployed backend URL in production.
     BACKEND_PUBLIC_URL: str = "http://localhost:3001"
+    # Contacto que la API de Basecamp pide en el User-Agent (un email o una URL
+    # de quien opera esta instalación). Sin valor, se usa FRONTEND_URL.
+    BASECAMP_CONTACT: str | None = None
+
+    @property
+    def github_org_uses_legacy_env(self) -> bool:
+        return not self.GITHUB_ORG_OAUTH_CLIENT_ID and bool(self.GITHUB_IMAGINE_OAUTH_CLIENT_ID)
+
+    @property
+    def github_org_oauth_client_id(self) -> str | None:
+        return self.GITHUB_ORG_OAUTH_CLIENT_ID or self.GITHUB_IMAGINE_OAUTH_CLIENT_ID
+
+    @property
+    def github_org_oauth_client_secret(self) -> str | None:
+        if self.GITHUB_ORG_OAUTH_CLIENT_ID:
+            return self.GITHUB_ORG_OAUTH_CLIENT_SECRET
+        return self.GITHUB_IMAGINE_OAUTH_CLIENT_SECRET
+
+    @property
+    def basecamp_user_agent(self) -> str:
+        return f"Mini me ({self.BASECAMP_CONTACT or self.FRONTEND_URL})"
 
     @property
     def admin_emails(self) -> set[str]:

@@ -29,7 +29,7 @@ Basecamp no es una fase en sí — es una **fuente/destino de datos** que dos fa
 |---|---|
 | `AUTH_POC.md` | Guía paso a paso de auth OAuth + llamadas curl contra la API de Basecamp (cuenta/proyecto de ejemplo: Finanz Butik) |
 | `fetch_column.ps1` | Script PowerShell que trae las cards de una columna del Card Table |
-| `sample_column_cards.json` | Payload real de ejemplo devuelto por Basecamp (para diseñar el mapeo sin llamar a la API) |
+| `sample_column_cards.json` | Payload de ejemplo con la forma real que devuelve Basecamp (para diseñar el mapeo sin llamar a la API). Anonimizado el 2026-12-10: personas, empresa, textos y cuenta son de ejemplo |
 | `sample_batch_input.md` | Ejemplo de batch de tareas para importar (relacionado con el flujo de import CSV del prototipo original) |
 
 ## Para conectarlo de verdad
