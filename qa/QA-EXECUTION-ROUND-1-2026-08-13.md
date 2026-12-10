@@ -2,7 +2,7 @@
 
 > Documento consolidado a partir de la ejecucion real de 4 equipos QA (subagentes) contra el sistema
 > corriendo en local (backend FastAPI real, frontend Vite real, storage filesystem real). Estructura
-> basada en `QA-EXECUTION-TEMPLATE.md` (Finanz Butik V2). Ningun resultado fue fabricado: lo no
+> basada en `QA-EXECUTION-TEMPLATE.md` (esquema V2 de un proyecto de referencia). Ningun resultado fue fabricado: lo no
 > ejecutado esta marcado `⛔ Blocked`, nunca `✅ Pass`.
 
 ## Como usar
@@ -62,7 +62,7 @@ Ver reglas del template original (3 checks T/UX/HU, Result solo Pass si Expected
 | T-MULTIREPO-10 | Functional | DELETE un repo existente | `200`, historial de Brain se mantiene (AC 2.2) | ☑T ☐UX ☐HU | ✅ Pass (parcial) | — | `200 {"deleted":true,...}`. No se pudo verificar retencion de historial (sin datos en Brain para ese proyecto) | curl |
 | T-MULTIREPO-11 | Functional | DELETE repo inexistente | `404` claro | ☑T ☑UX ☐HU | ✅ Pass | — | `404 {"detail":"Repository not connected to this project"}` | curl |
 | T-MULTIREPO-12 | E2E/UI | Abrir "Detalle de Proyecto" → "Repositorios asociados" → "+ Conectar repo" | Selector de Auth Profile, campos owner/repo, environment obligatorio, boton "Conectar" | ☑T ☑UX ☐HU | ✅ Pass | — | Formulario correcto, `<select required>` con placeholder "Environment (obligatorio)" | screenshot |
-| T-MULTIREPO-13 | Functional/UX | Selector de Auth Profile debe mostrar "cuenta y alcance" (AC 2.1.2) | Label legible para humano | ☐T ❌UX ☐HU | ❌ Fail | S4 | Dropdown mostro el id crudo `bitbucket_1786594829096 (bitbucket — mariana@imagineapps.co)`, sin info de scope (backend no la guarda) | screenshot |
+| T-MULTIREPO-13 | Functional/UX | Selector de Auth Profile debe mostrar "cuenta y alcance" (AC 2.1.2) | Label legible para humano | ☐T ❌UX ☐HU | ❌ Fail | S4 | Dropdown mostro el id crudo `bitbucket_1786594829096 (bitbucket — tu-correo@empresa.example)`, sin info de scope (backend no la guarda) | screenshot |
 | T-MULTIREPO-14 | UI | Badges de estado de sync ("Sincronizando…", "Sincronizado", "Error" + "Reintentar") | Estados renderizados en la card | ☐T ☐UX ☐HU | ⛔ Blocked (fail por codigo) | S3 | `ProjectDetailDrillDown.jsx` solo renderiza una linea estatica "Ultima sincronizacion"; no existe maquina de estados ni boton Reintentar | lectura de codigo |
 | T-MULTIREPO-15 | UI | Click en card de repo → expandir resumen de eventos/reconciliacion | Interaccion expand/detail | ☐T ☐UX ☐HU | ⛔ Blocked (feature ausente) | — | No existe handler de click ni estado de expansion en `.pd-repo-item` | lectura de codigo |
 | T-RECON-01 | Smoke | GET `/projects/{id}/reconciliation` antes de correr | `200`, gaps vacios, `lastRunAt:null` | ☑T ☑UX ☐HU | ✅ Pass | — | `{"gaps":[],"lastRunAt":null}` | curl |
@@ -157,7 +157,7 @@ Desglose por grupo:
 | BUG-014 | T-DS-05 | Fuente GeistSans nunca se carga (sin `@font-face`); botones legados renderizan en Arial | S4 | `grep -r "@font-face" src/` (sin resultados); inspeccionar `font-family` de `.btn-primary` | Esperado: tipografia Geist Sans real. Actual: token existe pero sin archivo/CDN que lo resuelva; cae al sans del SO; `.btn-primary` en Arial | local | grep + JS eval | Open |
 | BUG-015 | T-DS-06 | `styles.css` mantiene un segundo `:root` de color/tipografia competidor, importado solo para clases legadas muertas | S4 | Leer `App.jsx` (solo Header/login y `StatusPanel.jsx` usan clases de `styles.css`); leer `styles.css:5-15` | Esperado: fuente unica de tokens (`design-tokens.css`). Actual: dos sistemas de tokens coexisten; el legado sigue visiblemente activo (gradiente purpura, botones verdes) | local | `styles.css:5-15`, `App.jsx:11,463` | Open |
 | BUG-016 | T-RECON-05 | KPI "Gaps totales" no refleja runs reales de reconciliacion | S4 | Correr reconciliacion en un proyecto (10 gaps), revisar tile del home | Esperado: tile refleja el conteo. Actual: se mantiene en 0 | local | screenshot | Open |
-| BUG-017 | T-MULTIREPO-13 | Selector de Auth Profile muestra id crudo, sin label de cuenta/scope segun AC | S4 | Abrir "+ Conectar repo" con un perfil creado | Esperado: label tipo "mariana@imagineapps.co — org Bitbucket ImagineApps" (HU-001 §2.1.2). Actual: `bitbucket_1786594829096 (bitbucket — mariana@imagineapps.co)`; backend nunca guarda `scope` | local | screenshot + curl (`scope:null`) | Open |
+| BUG-017 | T-MULTIREPO-13 | Selector de Auth Profile muestra id crudo, sin label de cuenta/scope segun AC | S4 | Abrir "+ Conectar repo" con un perfil creado | Esperado: label tipo "tu-correo@empresa.example — org de Bitbucket de la empresa" (HU-001 §2.1.2). Actual: `bitbucket_1786594829096 (bitbucket — tu-correo@empresa.example)`; backend nunca guarda `scope` | local | screenshot + curl (`scope:null`) | Open |
 | BUG-018 | T-MAR-07 | `mar_memory.update_entry()` es codigo muerto, ninguna ruta lo invoca | S4 | Grep `update_entry` en `app/routers/mar_memory.py` | Esperado: usado o eliminado. Actual: funcion sin referencias; el front logra "editar" via POST-con-id (funciona igual) | local | lectura de codigo | Open |
 
 ---

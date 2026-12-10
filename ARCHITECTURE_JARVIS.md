@@ -222,7 +222,7 @@ Usuaria (drill-down Integraciones) → "+ Agregar Auth Profile"
 Elige provider (GitHub | Bitbucket) → redirige al flujo OAuth de ese provider
         │
         ▼
-[Pendiente de investigación, SPEC_JARVIS.md §11]: si la cuenta es @imagineapps.co (SSO Google),
+[Pendiente de investigación, SPEC_JARVIS.md §11]: si la cuenta es @empresa.example (SSO Google),
 el flujo puede terminar siendo "Continuar con Google" en vez de usuario/contraseña de
 GitHub/Bitbucket directamente — a confirmar con una prueba real antes de implementar.
         │

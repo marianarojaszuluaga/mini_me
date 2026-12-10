@@ -25,7 +25,7 @@ runtime de esa metodología. Existía además un prototipo (`minime_AKA_jarvis/o
 idea correcta pero tres versiones duplicadas y sin conectar, autenticación placebo, y sin relación
 con los agentes/fases de `ia-hybrid-teams`.
 
-**Quién lo usa**: equipo de Imagine Apps, vía dashboard web o invocación directa por API.
+**Quién lo usa**: PM, PDM, FPDM y stakeholders directos de los proyectos, vía dashboard web o invocación directa por API.
 
 ---
 

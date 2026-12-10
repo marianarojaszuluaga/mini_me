@@ -21,7 +21,7 @@ quedó documentada en `qa/QA-EXECUTION-TEMPLATE.md`.
   consecutivas" funciona con datos reales, no solo por lectura de código. Datos de prueba
   limpiados de `storage/` después (que de todos modos está en `.gitignore`).
 - [x] **ENV-006**: ya no es una limitación — se conectó una `ANTHROPIC_API_KEY` real (proxy
-  LiteLLM de Mariana, `admin-llm.imagineapps.co`, modelo `claude-sonnet-4-6`), probada en vivo con
+  LiteLLM de Mariana, `proxy-litellm.example.com`, modelo `claude-sonnet-4-6`), probada en vivo con
   una llamada real a `messages.create` que devolvió una respuesta real.
 
 ## P2 — Backend feature real faltante (no un parche de UI)
@@ -62,7 +62,7 @@ quedó documentada en `qa/QA-EXECUTION-TEMPLATE.md`.
 ## Post-plan — resuelto en ronda posterior (2026-08-14)
 
 - [x] **Tier barato de modelos (DeepSeek)**: key correcta conectada y verificada en vivo contra
-  `admin-llm.imagineapps.co` (`deepseek-chat`). Ver `SPEC_JARVIS.md` §11 para el detalle técnico
+  `proxy-litellm.example.com` (`deepseek-chat`). Ver `SPEC_JARVIS.md` §11 para el detalle técnico
   (cada virtual key solo autoriza un modelo; `extra_headers` no sirve para override, se necesita
   un `AsyncAnthropic` separado por key).
 

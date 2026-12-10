@@ -174,7 +174,7 @@ chat **no es una pantalla a la que navegas** — es el panel izquierdo/central d
 (§2), siempre visible junto al Panel de Estado.
 
 1. Escribes en lenguaje natural, con el mismo ritmo de ida y vuelta que esta conversación:
-   *"¿Cómo va Finanz Butik?"* → Jarvis responde → *"¿y qué falta de eso?"* (pregunta de
+   *"¿Cómo va el portal de pagos?"* → Jarvis responde → *"¿y qué falta de eso?"* (pregunta de
    seguimiento, sin repetir contexto) → Jarvis usa el hilo ya construido.
 2. Internamente, cada turno puede disparar **llamadas a herramientas** (no una sola inyección de
    contexto): leer el Project Brain de uno o varios proyectos, leer el timeline/reconciliación,
@@ -425,23 +425,23 @@ y las deja elegibles al conectar un repo.
 // storage/auth-profiles.json
 {
   profiles: [
-    { id: "gh_imagineapps", provider: "github", account: "mariana@imagineapps.co", scope: "personal-github" },
-    { id: "bb_imagineapps_org", provider: "bitbucket", account: "mariana@imagineapps.co", scope: "org:imagineappsdev" },
+    { id: "gh_empresa", provider: "github", account: "tu-correo@empresa.example", scope: "personal-github" },
+    { id: "bb_empresa_org", provider: "bitbucket", account: "tu-correo@empresa.example", scope: "org:mi-organizacion" },
     { id: "bb_personal", provider: "bitbucket", account: "mariana@gmail.com", scope: "personal-bitbucket" }
   ]
 }
 ```
 
 Al conectar un repo (Flujo A), Mar elige qué **perfil** usar — así la misma cuenta
-`@imagineapps.co` sirve tanto para la org de Bitbucket de Imagine Apps como para su GitHub
+`@empresa.example` sirve tanto para la org de Bitbucket de la empresa como para su GitHub
 personal, y la cuenta de Gmail conecta su Bitbucket personal, sin mezclarlas.
 
 **Nota técnica pendiente de investigar** (Mar no tiene la respuesta, es correcto no inventarla):
-su cuenta `@imagineapps.co` entra normalmente vía **SSO de Google** (Google Workspace), no con
+su cuenta `@empresa.example` entra normalmente vía **SSO de Google** (Google Workspace), no con
 usuario/contraseña propio. Eso significa que el "OAuth App" de GitHub/Bitbucket para ese perfil
 probablemente termina delegando en un login de Google por debajo (GitHub soporta SSO/SAML por
 org; Bitbucket/Atlassian soporta login con Google) — hay que confirmar en la Fase 2 (Backend) si
-la org de Bitbucket de Imagine Apps ya tiene SSO de Google forzado, porque eso cambia si el flujo
+la org de Bitbucket de la empresa ya tiene SSO de Google forzado, porque eso cambia si el flujo
 es "conectar con GitHub/Bitbucket" o "conectar con Google" para ese perfil específico. Ver
 Open Question en §11.
 
@@ -694,7 +694,7 @@ filesystem/Redis intercambiable, así que la migración no debería tocar lógic
 | Tema | Decisión |
 |---|---|
 | Canal móvil | **PWA** — dentro del rediseño React (§8.1) |
-| Auth de repos | **Auth Profiles** — múltiples identidades de Mar (`@imagineapps.co` → Bitbucket org + GitHub personal; `@gmail.com` → Bitbucket personal), no una sola OAuth App ni un PAT manual (§6.2) |
+| Auth de repos | **Auth Profiles** — múltiples identidades de Mar (`@empresa.example` → Bitbucket org + GitHub personal; `@gmail.com` → Bitbucket personal), no una sola OAuth App ni un PAT manual (§6.2) |
 | Autoevaluación | **Multidimensional y continua** (eficiencia, acertividad, formato, calidad) con feedback inmediato por invocación, umbral de **2 invocaciones seguidas** en baja calidad antes de proponer ajuste (§6.8, HU-008-JarvisMode) |
 | Estrictez de reconciliación | **Precisión exacta contra el texto de los Acceptance Criteria**, respaldada por tests reales desarrollados en Fase 4 (§6.7) |
 | Analítica | Taxonomía completa (§7.1 de Mar + propuestas de Claude) **aprobada y priorizada P0–P3**, unificada en una sola lista |
@@ -792,7 +792,7 @@ filesystem/Redis intercambiable, así que la migración no debería tocar lógic
   `ANTHROPIC_API_KEY` del `.env` (sigue falsa a propósito, no es un bloqueo real). Ver
   [`backlog.md`](backlog.md) y [`outputs/HU_RUN-001_2026-08-12.md`](outputs/HU_RUN-001_2026-08-12.md).
 - ~~Conectar DeepSeek para el tier barato de modelos~~ — **Resuelto (2026-08-14).** Mariana pasó
-  la key correcta (`sk-jw0yWgYF4FONeY73NOWDbw`), válida en `admin-llm.imagineapps.co` para el
+  la key correcta (`sk-…` (valor omitido)), válida en `proxy-litellm.example.com` para el
   modelo `deepseek-chat`. `agent_registry.py`'s `MODEL_IDS` vuelve a separar tiers
   (`"haiku": "deepseek-chat"`, `"sonnet": "claude-sonnet-4-6"`). **Hallazgo técnico real**: cada
   virtual key de Mariana en ese proxy solo autoriza un modelo (confirmado por el propio `403` del
@@ -933,7 +933,7 @@ confiando en los resúmenes de los 3 trabajos paralelos:
   archivo (línea ~94) y en los documentos históricos de QA. Confirmado también en el DOM real renderizado
   (`document.body.innerHTML` sin match de `AgentInvokePanel`/"Invocar Agente").
 - **ENV-006 y GAP-005 — RESUELTOS (2026-08-13, ronda posterior).** Se conectó una
-  `ANTHROPIC_API_KEY` real (proxy LiteLLM de Mariana, `admin-llm.imagineapps.co`, modelo
+  `ANTHROPIC_API_KEY` real (proxy LiteLLM de Mariana, `proxy-litellm.example.com`, modelo
   `claude-sonnet-4-6`), probada en vivo con una llamada real que devolvió respuesta real —
   `ANTHROPIC_BASE_URL` nuevo en `Settings`, usado por los 6 sitios donde se instancia
   `AsyncAnthropic`/`AgentEvaluator` (antes fijos a la API directa de Anthropic). Todos los modelos
@@ -1173,17 +1173,17 @@ construcción en curso, este documento se actualiza a medida que avanza.
   `projectAgentEvaluations`/`projectUsageToday` junto a los globales (global Y por proyecto, nunca
   uno en vez del otro). Falta la UI del sparkline "por corrida" en `AnalyticsDrillDown.jsx`.
 - **Tarea 5 — Bitbucket bloqueado.** En curso: Mariana registra un OAuth consumer a nivel de su
-  cuenta personal (Camino A, no requiere admin del workspace `imagineappsdev`). Sin código
+  cuenta personal (Camino A, no requiere admin del workspace `mi-organizacion`). Sin código
   pendiente de mi lado hasta tener el Key/Secret real.
 - **Tarea 6 — Scheduler de Obsidian roto.** Aprobada, construcción pendiente (crear la tarea real
   de Windows Task Scheduler + confirmar `scripts/sync_memories_to_obsidian.py` apunta a producción).
 
 ---
 
-## 17. Integración del esquema de QA real de Finanz Butik (2026-08-24)
+## 17. Integración del esquema de QA real de un proyecto de referencia (2026-08-24)
 
-Origen: `planning-fb/qa/README.md`, `QA-SCHEME-UPGRADE-2026-08-24.md`,
-`QA-EXECUTION-TEMPLATE.md` — el esquema de QA manual real de Finanz Butik V2, con un pase experto
+Origen: `README.md` de QA del proyecto de referencia, `QA-SCHEME-UPGRADE-2026-08-24.md`,
+`QA-EXECUTION-TEMPLATE.md` — el esquema de QA manual V2 real de un proyecto de referencia, con un pase experto
 que produjo 31 escenarios nuevos y 6 defectos confirmados (BUG-Q1..Q6). Mariana pidió evaluar qué
 aprender de ahí e integrarlo a la Capa 2/3 de QA de este sistema (§16, Tarea 3).
 
@@ -1191,28 +1191,28 @@ aprender de ahí e integrarlo a la Capa 2/3 de QA de este sistema (§16, Tarea 3
 
 1. **Severidad + gate mecánico.** Nuevo `app/schemas/qa.py`'s `Finding` (S1–S5) + `QaSweepReport`.
    El veredicto (`APPROVED`/`NOT_APPROVED`) se calcula en Python a partir de `blockingCount`
-   (S1/S2), nunca se confía en que Claude haga la aritmética — mismo gate que usa Finanz
+   (S1/S2), nunca se confía en que Claude haga la aritmética — mismo gate que usa el proyecto de referencia
    ("1 bloqueante = NOT APPROVED", sin importar el % de aprobación).
 2. **Criterios en vez de prosa.** `run_qa_sweep` ahora instruye a Moni/Rena/Sara/Xime a devolver
    una tabla `ID | Criterio | T | UX | HU | Resultado` — mismo formato que
    `QA-EXECUTION-TEMPLATE.md`, en vez de texto libre sin estructura.
 3. **6 Types nuevos en Capa 3** (`agents/mcp-integration-tester.md` + `agents/test-video-recorder.md`,
-   ia-hybrid-teams): CONTENT, COPY, BRAND, EMAIL (Tami) y DSGN (Vane) — con los ejemplos reales de
-   Finanz (BUG-Q3 ícono inconsistente, BUG-Q4 toast sin traducir) como referencia concreta de qué
+   ia-hybrid-teams): CONTENT, COPY, BRAND, EMAIL (Tami) y DSGN (Vane) — con los ejemplos reales del
+   proyecto de referencia (BUG-Q3 ícono inconsistente, BUG-Q4 toast sin traducir) como referencia concreta de qué
    deben atrapar.
 4. **Modo `scope=release`.** `POST /projects/{id}/qa-sweep?scope=release` corre un set distinto de
    agentes (Sara, Xime, Vane) enfocado en consistencia cross-cutting — pensado para correr 1×/release,
-   producto entero, igual que la suite `X0-cross-cutting-consistency-tests.md` de Finanz corre
+   producto entero, igual que la suite `X0-cross-cutting-consistency-tests.md` del proyecto de referencia corre
    aparte de los tests por milestone.
 5. **Sign-off humano real.** `POST /projects/{id}/qa-sweeps/{sweep_id}/signoff` (reviewer PM/TechLead,
    verdict) — persistido en `project.memory.qaSweeps[]`. Un gate mecánico en APPROVED no es "cierre"
-   por sí solo, igual que Finanz exige las 2 firmas (PM + Tech Lead) antes de dar un ciclo por cerrado.
+   por sí solo, igual que el proyecto de referencia exige las 2 firmas (PM + Tech Lead) antes de dar un ciclo por cerrado.
 
 **Verificado en vivo (2026-08-24):** `_parse_pau_findings()` probado con un finding S1 real →
 `verdict=NOT_APPROVED`, `blockingCount=1`; `QaSweepReport.verdict`/`blockingCount` probados
 directamente (0 findings bloqueantes → APPROVED; 1 → NOT_APPROVED); endpoint de signoff probado
 contra un sweep inexistente → 404 real; corrida completa de `qa-sweep?scope=project` contra
-Finanz Butik disparada end-to-end.
+el proyecto de referencia disparada end-to-end.
 
 ---
 
