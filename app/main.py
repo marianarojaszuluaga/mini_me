@@ -29,6 +29,7 @@ from app.routers import (
     orchestrator,
     projects,
     repositories,
+    today,
     velocity,
 )
 
@@ -65,6 +66,8 @@ app.include_router(approvals.router)
 app.include_router(invitations.router)
 # Solicitudes de acceso: enviar es público (landing); gestionarlas, solo admin.
 app.include_router(access_requests.router)
+# E-2 · Home "Hoy": proyectos que piden atención, alertas y decisiones recientes.
+app.include_router(today.router)
 
 # mar_memory.py: GET/POST /mar/memory, DELETE /mar/memory/{id} — behind the
 # auth dependency (SPEC_JARVIS.md §6.3, §6.5).

@@ -156,7 +156,7 @@ export default function VelocitySection({ api, projectId, canEdit }) {
             <tbody>
               {state.points.map((p) => (
                 <tr key={p.week_start}>
-                  <th scope="row">{formatDate(p.week_start)}</th>
+                  <th scope="row">{formatDate(p.week_start, { day: "numeric", month: "short", year: "numeric" })}</th>
                   <td>
                     <span className="velocity-cell">
                       <Bar value={p.committed_items} max={max} variant="planned" />

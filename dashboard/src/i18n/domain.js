@@ -8,16 +8,18 @@ export function formatDateTime(value) {
   return new Date(value).toLocaleString(i18n.language);
 }
 
-export function formatNumber(value) {
-  return Number(value || 0).toLocaleString(i18n.language);
+// Fecha sin hora, en el idioma activo (por defecto "lunes, 7 de diciembre").
+// Una fecha "YYYY-MM-DD" se lee como fecha local, no UTC, para que un lunes no
+// aparezca como domingo en zonas al oeste de UTC.
+export function formatDate(value, options = { weekday: "long", day: "numeric", month: "long" }) {
+  if (!value) return "—";
+  const iso = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = iso ? new Date(...value.split("-").map((n, i) => Number(n) - (i === 1 ? 1 : 0))) : new Date(value);
+  return date.toLocaleDateString(i18n.language, options);
 }
 
-// Fecha sin hora ("2026-09-07" → "7/9/2026" en es). Se lee como fecha local, no UTC,
-// para que el lunes no aparezca como domingo en zonas al oeste de UTC.
-export function formatDate(isoDate) {
-  if (!isoDate) return "—";
-  const [y, m, d] = String(isoDate).slice(0, 10).split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(i18n.language);
+export function formatNumber(value) {
+  return Number(value || 0).toLocaleString(i18n.language);
 }
 
 // 0..1 → "70 %" / "70%" según el idioma.
