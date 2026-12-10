@@ -575,6 +575,30 @@
       "acertividad": "Correctness and relevance — scored by a separate judging call to Claude.",
       "formato": "Meets the output format contract expected for that agent (per-agent-type heuristic).",
       "calidad": "Per-agent weighted rubric (AgentEvaluator) — combines several criteria into one score."
+    },
+    "velocity": {
+      "title": "Weekly velocity",
+      "intro": "The PM records planned and reported. “AC without test” comes from reconciliation and measures something else: acceptance criteria with no linked test.",
+      "caption": "Per week: planned and finished items, what carries over to next week, and AC without a linked test.",
+      "loading": "Loading velocity…",
+      "emptyCanEdit": "No weeks recorded yet. Record the first one below.",
+      "emptyReadOnly": "No weeks recorded yet for this project.",
+      "readOnly": "Only the project owner or a PM can record weeks.",
+      "week": "Week of",
+      "planned": "Planned",
+      "reported": "Reported",
+      "rollover": "Carries over",
+      "completionRate": "Completion",
+      "acWithoutTest": "AC without linked test",
+      "form": {
+        "title": "Record a week",
+        "week": "Week (any day)",
+        "reportedHint": "Leave it empty if the week isn't over yet.",
+        "wholeNumber": "Enter a whole number, 0 or more.",
+        "weekRequired": "Pick a date in the week.",
+        "save": "Save week",
+        "saving": "Saving…"
+      }
     }
   },
   "lifecycle": {

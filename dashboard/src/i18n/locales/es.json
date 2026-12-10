@@ -575,6 +575,30 @@
       "acertividad": "Corrección y relevancia — evaluada por una llamada de juicio separada a Claude.",
       "formato": "Cumple el contrato de formato esperado para ese agente (heurística por tipo de agente).",
       "calidad": "Rúbrica ponderada por agente (AgentEvaluator) — combina varios criterios en un solo score."
+    },
+    "velocity": {
+      "title": "Velocidad semanal",
+      "intro": "Planeado y reportado los registra el PM. «AC sin test» sale de la reconciliación y mide otra cosa: criterios de aceptación sin test enlazado.",
+      "caption": "Por semana: ítems planeados y terminados, lo que pasa a la semana siguiente y AC sin test enlazado.",
+      "loading": "Cargando velocidad…",
+      "emptyCanEdit": "Aún no hay semanas registradas. Registra la primera abajo.",
+      "emptyReadOnly": "Aún no hay semanas registradas para este proyecto.",
+      "readOnly": "Solo el dueño o un PM del proyecto puede registrar semanas.",
+      "week": "Semana del",
+      "planned": "Planeado",
+      "reported": "Reportado",
+      "rollover": "Pasa a la siguiente",
+      "completionRate": "Cumplimiento",
+      "acWithoutTest": "AC sin test enlazado",
+      "form": {
+        "title": "Registrar una semana",
+        "week": "Semana (cualquier día)",
+        "reportedHint": "Déjalo vacío si la semana no ha terminado.",
+        "wholeNumber": "Escribe un número entero, 0 o más.",
+        "weekRequired": "Elige una fecha de la semana.",
+        "save": "Guardar semana",
+        "saving": "Guardando…"
+      }
     }
   },
   "lifecycle": {

@@ -30,6 +30,7 @@ from app.routers import (
     projects,
     repositories,
     today,
+    velocity,
 )
 
 settings = get_settings()
@@ -92,6 +93,10 @@ app.include_router(brain.router)
 # metrics.py: /metrics/* — Analytics/Metrics read surface
 # (ARCHITECTURE_JARVIS.md §4/§7, HU-008/009/010-JarvisMode) — behind auth.
 app.include_router(metrics.router)
+
+# velocity.py: /projects/{id}/velocity[/commitments] — velocidad semanal por
+# proyecto (planeado vs. reportado + AC sin test), con project_guard.
+app.include_router(velocity.router)
 
 # changelog.py: /changelog, /changelog/{id}, /changelog/{id}/approve —
 # system-improvement changelog (SPEC_JARVIS.md §10, HU-009-JarvisMode) —
