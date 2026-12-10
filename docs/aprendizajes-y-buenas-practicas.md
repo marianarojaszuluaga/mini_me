@@ -60,6 +60,7 @@
 | Patrón **proponer → previsualizar → aprobar** para toda acción que escriba fuera del sistema o tenga costo (agentes, memoria, Basecamp). | P0-2 | `tests/test_jarvis_tools.py`, `tests/test_approvals.py` |
 | Las publicaciones externas exigen `approval_id`; sin aprobación, error. Un disparador futuro nace gobernado. | P0-2 | `tests/test_basecamp_publish_gate.py` |
 | Toda aprobación deja rastro: quién, qué, cuándo, resultado. Solo decide quien tiene permiso (dueño, PM o admin). | P0-2, E-1 | `tests/test_approvals_router.py`, `tests/test_roles.py` |
+| Dos medidas de **distinta unidad** no comparten escala ni barra: en la velocidad semanal, planeado y reportado (ítems) van en barras con la misma escala; "AC sin test enlazado" (criterios) va en su columna, sin barra. Un dato manual que falta se muestra "—", nunca 0. | Velocidad semanal 2026-12-07 (la rama original dibujaba gaps e ítems en la misma escala) | `tests/test_velocity.py`, revisión UI |
 | Jarvis cita fuentes y dice "no lo sé" cuando no encuentra. **Conservarlo en cualquier rediseño.** | Auditoría §5–6 | Revisión manual |
 
 ### 2.2 Una sola fuente de verdad
@@ -115,6 +116,7 @@
 | En CI, las variables que dependen del runner se definen **dentro del paso**, no a nivel de job (`runner.temp` dejó el workflow con 0 jobs). | CI 2026-12-04 | — |
 | Dependencias que van en pareja (`react` + `react-dom`, la familia i18next) se actualizan **juntas**: grupos en `.github/dependabot.yml`. Un PR de Dependabot con CI en rojo **no se mezcla**. | `main` rota el 2026-12-07: react 19 con react-dom 18 | Grupos de Dependabot, CI |
 | Tras desplegar, se comprueba `/health` en producción (`userSessions`, `environment`, `storage`). | Aprendizaje 10 | Revisión manual tras cada deploy |
+| Una rama vieja con trabajo útil **no se mezcla entera**: se rescata por partes, cada una en su PR desde `main` actual y adaptada a las reglas de hoy (`project_guard`, códigos de error, i18n). Antes de borrar una rama se mira qué commits no están en `main`. | Revisión de ramas 2026-12-07: `feature/decouple-basecamp-hybrid`, 13 archivos en conflicto y rutas sin permisos por proyecto | E-10 en `backlog.md` |
 | Antes de decir el estado de un PR, se consulta GitHub (una vez se dijo "listo para mezclar" de un PR ya mezclado). | 2026-12-04 | Revisión manual |
 
 ### 2.6 Fuentes, créditos y material de terceros

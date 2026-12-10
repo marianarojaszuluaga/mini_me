@@ -6,6 +6,7 @@
 //   - el dueño ve "Archivar" y puede gestionar miembros;
 //   - el viewer ve el proyecto en solo lectura (sin Archivar, sin Reconciliar);
 //   - a 375 px no hay scroll horizontal;
+//   - el dueño registra una semana de velocidad; el viewer la ve sin formulario;
 //   - ningún error de JavaScript en la página.
 // Uso: API_URL=http://localhost:3001 APP_URL=http://localhost:5173 node scripts/smoke.mjs
 import { createRequire } from "node:module";
@@ -173,6 +174,58 @@ async function openProject(token, viewport, label) {
   await context.close();
 }
 
+// Velocidad semanal en el Dashboard: el dueño registra una semana desde el
+// formulario (errores junto al campo) y el viewer la ve en solo lectura.
+async function openVelocity(token, viewport) {
+  const context = await browser.newContext({ viewport, locale: "es-ES" });
+  await context.addInitScript((t) => localStorage.setItem("ORQ_APP_KEY", t), token);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto(APP);
+  await page.locator(".sidebar-nav-item").first().waitFor({ state: "attached" });
+  const menu = page.locator("button[aria-controls='app-sidebar']");
+  if (await menu.isVisible().catch(() => false)) await menu.click();
+  await page.locator(".sidebar-nav-item", { hasText: /Dashboard/ }).click();
+  await page.locator(".dash-project-select").selectOption(project.id);
+  await page.locator(".velocity").waitFor();
+  return { page, errors, context };
+}
+
+{
+  const { page, errors, context } = await openVelocity(owner, { width: 1280, height: 800 });
+  const form = page.locator(".velocity-form");
+  await form.locator("button[type=submit]").click();
+  check(
+    (await page.locator("#velocity-committed").getAttribute("aria-invalid")) === "true" &&
+      (await page.locator("#velocity-committed-error").isVisible()),
+    "velocidad: el error aparece junto al campo"
+  );
+  await page.locator("#velocity-week").fill("2026-09-09");
+  await page.locator("#velocity-committed").fill("10");
+  await page.locator("#velocity-completed").fill("7");
+  await form.locator("button[type=submit]").click();
+  const row = page.locator(".velocity-table tbody tr").first();
+  await row.waitFor();
+  check((await row.innerText()).includes("70"), "velocidad: la semana guardada muestra su cumplimiento");
+  const submitHeight = await form.locator("button[type=submit]").evaluate((b) => b.getBoundingClientRect().height);
+  check(submitHeight >= 44, `velocidad: botón de 44 px (${submitHeight}px)`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/velocity-owner-1280.png` });
+  check(errors.length === 0, `velocidad dueño: sin errores JS ${errors.join(" | ")}`);
+  await context.close();
+}
+
+{
+  const { page, errors, context } = await openVelocity(viewer, { width: 375, height: 812 });
+  await page.locator(".velocity-table tbody tr").first().waitFor();
+  check((await page.locator(".velocity-form").count()) === 0, "velocidad viewer: sin formulario");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(overflow <= 0, `velocidad viewer 375: sin scroll horizontal (${overflow}px)`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/velocity-viewer-375.png`, fullPage: true });
+  check(errors.length === 0, `velocidad viewer: sin errores JS ${errors.join(" | ")}`);
+  await context.close();
+}
+
 // Contraste (E-9, guía UX/UI G.1): todo texto visible ≥4.5:1 (≥3:1 si es
 // grande), con el color principal que elija la persona. Se prueban las dos
 // combinaciones que fallaban antes: claro + naranja y oscuro + verde.
@@ -235,6 +288,11 @@ for (const [scheme, accentName, accent] of [["light", "naranja", "35,100%,45%"],
   await app.locator(".pd-drilldown h2", { hasText: project.name }).waitFor();
   const detail = await app.evaluate(lowContrastTexts);
   check(detail.length === 0, `${label}: detalle de proyecto ≥4.5:1 ${detail.join(" | ")}`);
+  await app.locator(".sidebar-nav-item", { hasText: /Dashboard/ }).click();
+  await app.locator(".dash-project-select").selectOption(project.id);
+  await app.locator(".velocity-table tbody tr").first().waitFor();
+  const velocity = await app.evaluate(lowContrastTexts);
+  check(velocity.length === 0, `${label}: velocidad ≥4.5:1 ${velocity.join(" | ")}`);
   await ctx2.close();
 }
 
