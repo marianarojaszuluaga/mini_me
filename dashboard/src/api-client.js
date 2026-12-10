@@ -333,6 +333,18 @@ export default class ApiClient {
     return this.request("/metrics/reconciliation-runs");
   }
 
+  // Velocidad semanal por proyecto (planeado vs. reportado + AC sin test).
+  getVelocity(projectId) {
+    return this.request(`/projects/${encodeURIComponent(projectId)}/velocity`);
+  }
+
+  saveVelocityWeek(projectId, week) {
+    return this.request(`/projects/${encodeURIComponent(projectId)}/velocity/commitments`, {
+      method: "POST",
+      body: JSON.stringify(week)
+    });
+  }
+
   getUsageEvents() {
     return this.request("/metrics/usage-events");
   }

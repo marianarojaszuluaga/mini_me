@@ -12,6 +12,19 @@ export function formatNumber(value) {
   return Number(value || 0).toLocaleString(i18n.language);
 }
 
+// Fecha sin hora ("2026-09-07" → "7/9/2026" en es). Se lee como fecha local, no UTC,
+// para que el lunes no aparezca como domingo en zonas al oeste de UTC.
+export function formatDate(isoDate) {
+  if (!isoDate) return "—";
+  const [y, m, d] = String(isoDate).slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(i18n.language);
+}
+
+// 0..1 → "70 %" / "70%" según el idioma.
+export function formatPercent(ratio) {
+  return new Intl.NumberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 }).format(ratio);
+}
+
 export function phaseTitle(t, phase) {
   if (!phase) return "";
   return phase.key ? t(`phases.${phase.key}.title`, { defaultValue: phase.title }) : phase.title || "";
