@@ -443,3 +443,131 @@
   background: hsl(var(--ds-green-200));
   color: hsl(var(--ds-green-900));
 }
+
+/* Velocidad semanal (VelocitySection.jsx). Tabla con barras: planeado en gris
+   (referencia) y reportado en el color principal (un solo acento). Cada barra va
+   en su columna con su número al lado: el color nunca es lo único que identifica
+   la serie. "AC sin test" es otra unidad y no lleva barra. */
+.velocity-intro {
+  margin: 0 0 10px;
+}
+.velocity-table-wrap {
+  overflow-x: auto;
+}
+.velocity-table-wrap:focus-visible {
+  outline: 2px solid hsl(var(--accent));
+  outline-offset: 2px;
+}
+.velocity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: hsl(var(--text));
+}
+/* El texto de la tabla ya lo dice la intro: el caption queda para lectores de pantalla. */
+.velocity-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.velocity-table th,
+.velocity-table td {
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid hsl(var(--border));
+  text-align: left;
+  vertical-align: middle;
+}
+.velocity-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: hsl(var(--text-2));
+}
+.velocity-table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.velocity-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Pista de ancho fijo: planeado y reportado comparten escala de verdad. */
+.velocity-cell {
+  display: grid;
+  grid-template-columns: 120px minmax(3ch, auto);
+  justify-content: start;
+  align-items: center;
+  gap: 8px;
+}
+.velocity-track {
+  display: block;
+  height: 8px;
+}
+.velocity-bar {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 0 4px 4px 0;
+}
+.velocity-bar-planned { background: hsl(var(--ds-gray-700)); }
+.velocity-bar-reported { background: hsl(var(--accent)); }
+.velocity-empty {
+  color: hsl(var(--text-2));
+}
+
+.velocity + .analytics-subtitle,
+.velocity .analytics-subtitle {
+  margin-top: 16px;
+}
+.velocity-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: start;
+}
+.velocity-form .field-input {
+  min-height: 44px;
+}
+.velocity-submit {
+  min-height: 44px;
+  margin-top: 22px; /* alinea con los campos, bajo su etiqueta */
+  justify-content: center;
+}
+.velocity-submit:focus-visible {
+  outline: 2px solid hsl(var(--accent));
+  outline-offset: 2px;
+}
+.velocity-field-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: hsl(var(--ds-red-900));
+}
+.velocity-field-error svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.velocity-form .field-input[aria-invalid="true"] {
+  border-color: hsl(var(--ds-red-900));
+}
+.velocity-form-error {
+  grid-column: 1 / -1;
+}
+@media (max-width: 720px) {
+  .velocity-cell {
+    grid-template-columns: 64px minmax(3ch, auto);
+  }
+  .velocity-form {
+    grid-template-columns: 1fr;
+  }
+  .velocity-submit {
+    margin-top: 0;
+    width: 100%;
+  }
+}
