@@ -431,7 +431,7 @@ function ConnectRepoForm({ api, project, authProfiles, onConnected, onCancel }) 
               <option key={p.id} value={p.id}>
                 {/* BUG-017 fix: label legible (cuenta — alcance), no el id crudo.
                     Tarea 2 Gap 1 (2026-08-21): prefijo de proveedor real para
-                    distinguir GitHub personal/Imagine y Bitbucket de un
+                    distinguir GitHub personal/de organización y Bitbucket de un
                     vistazo — un <option> nativo no puede llevar un ícono SVG. */}
                 [{PROVIDER_LABEL[p.provider] || p.provider}] {p.account} — {p.scope ? p.scope : p.provider}
               </option>

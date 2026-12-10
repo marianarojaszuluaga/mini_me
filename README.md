@@ -161,7 +161,10 @@ Los prompts se cargan tal cual desde sus archivos `.md`, sin reescribirse.
 
 `src/agents/spec-kit-agents/*.md` es una **copia** de los archivos canónicos de
 `ia-hybrid-teams/agents/`. Si un agente cambia allá, hay que volver a copiar el archivo aquí. En
-desarrollo local también se puede apuntar `SPEC_KIT_AGENTS_DIR` directo a esa carpeta. Los
+desarrollo local también se puede apuntar `SPEC_KIT_AGENTS_DIR` directo a esa carpeta.
+Diferencia conocida con el original: en `gime_userstorywriter.md` se quitó la mención a una
+empresa (2026-12-10), porque Mini me no es de ninguna empresa en particular. Al volver a copiar
+el archivo, conserva ese cambio o corrígelo también en `ia-hybrid-teams`. Los
 agentes propios de Mini me están en otra carpeta (`PM_AGENTS_DIR`), para que una sincronización
 nunca los toque.
 
@@ -237,7 +240,8 @@ Todo corre en Vercel, en dos proyectos del mismo repositorio:
 | `ALLOWED_ORIGINS` | Opcional. Orígenes extra para CORS, separados por coma, sin comodín. `http://localhost:5173` solo se acepta con `ENVIRONMENT=development`. |
 | `MAP_URL` | URL pública de este mismo despliegue. El Orchestrator se llama a sí mismo, y en serverless no existe `localhost`. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Almacenamiento persistente; ver abajo. |
-| OAuth (opcionales) | Un par `*_OAUTH_CLIENT_ID` / `*_OAUTH_CLIENT_SECRET` por proveedor: `GOOGLE`, `GITHUB`, `GITHUB_PERSONAL`, `GITHUB_IMAGINE` (una segunda cuenta u organización de GitHub), `BITBUCKET` y `BASECAMP`. |
+| OAuth (opcionales) | Un par `*_OAUTH_CLIENT_ID` / `*_OAUTH_CLIENT_SECRET` por proveedor: `GOOGLE`, `GITHUB`, `GITHUB_PERSONAL`, `GITHUB_ORG` (una organización de GitHub), `BITBUCKET` y `BASECAMP`. Los nombres anteriores `GITHUB_IMAGINE_OAUTH_*` se siguen leyendo si `GITHUB_ORG_*` no está, con su ruta de callback anterior; al migrar, actualiza también el callback de la OAuth App en GitHub a `/auth-profiles/oauth/github_org/callback`. |
+| `BASECAMP_CONTACT` | Opcional. Email o URL de contacto que la API de Basecamp pide en el User-Agent. Sin valor, se usa `FRONTEND_URL`. |
 
 **Requiere Redis para guardar datos entre invocaciones.** Sin Redis, cada proyecto, decisión o
 alerta se pierde en el siguiente *cold start*. Para configurarlo:

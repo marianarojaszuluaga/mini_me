@@ -20,8 +20,13 @@ from app.schemas.auth_profile import AuthProfile
 
 _API_BASE = "https://3.basecampapi.com"
 # 37signals' API requires a descriptive User-Agent identifying the app + a
-# contact — an anonymous one is liable to be rate-limited/rejected.
-_USER_AGENT = "Mar en internet (Orquestrador 360) (mariana.rojas@imagineapps.co)"
+# contact — an anonymous one is liable to be rate-limited/rejected. The
+# contact comes from settings (BASECAMP_CONTACT, else FRONTEND_URL), never
+# from a hard-coded personal email.
+def _user_agent() -> str:
+    from app.core.config import get_settings
+
+    return get_settings().basecamp_user_agent
 
 
 class BasecampError(RuntimeError):
@@ -54,7 +59,7 @@ async def get_active_sprint(
 
     headers = {
         "Authorization": f"Bearer {auth_profile.access_token}",
-        "User-Agent": _USER_AGENT,
+        "User-Agent": _user_agent(),
     }
     url = f"{_API_BASE}/{account_id}/buckets/{project_id}/todolists.json"
 
@@ -91,7 +96,7 @@ async def list_basecamp_projects(auth_profile: AuthProfile, account_id: str) -> 
     if not auth_profile.access_token:
         raise BasecampError("El Auth Profile de Basecamp no tiene un access_token real conectado.")
 
-    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _USER_AGENT}
+    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _user_agent()}
     async with httpx.AsyncClient(timeout=15.0) as client:
         response = await client.get(f"{_API_BASE}/{account_id}/projects.json", headers=headers)
 
@@ -116,7 +121,7 @@ async def list_card_tables(
     if not auth_profile.access_token:
         raise BasecampError("El Auth Profile de Basecamp no tiene un access_token real conectado.")
 
-    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _USER_AGENT}
+    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _user_agent()}
     async with httpx.AsyncClient(timeout=15.0) as client:
         response = await client.get(
             f"{_API_BASE}/{account_id}/buckets/{project_id}.json", headers=headers
@@ -145,7 +150,7 @@ async def get_card_table_snapshot(
     if not auth_profile.access_token:
         raise BasecampError("El Auth Profile de Basecamp no tiene un access_token real conectado.")
 
-    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _USER_AGENT}
+    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _user_agent()}
     async with httpx.AsyncClient(timeout=15.0) as client:
         table_response = await client.get(
             f"{_API_BASE}/{account_id}/buckets/{project_id}/card_tables/{card_table_id}.json",
@@ -188,7 +193,7 @@ async def resolve_message_board_id(
     if not auth_profile.access_token:
         raise BasecampError("El Auth Profile de Basecamp no tiene un access_token real conectado.")
 
-    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _USER_AGENT}
+    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _user_agent()}
     async with httpx.AsyncClient(timeout=15.0) as client:
         response = await client.get(
             f"{_API_BASE}/{account_id}/buckets/{project_id}.json", headers=headers
@@ -231,7 +236,7 @@ async def publish_message(
 
     headers = {
         "Authorization": f"Bearer {auth_profile.access_token}",
-        "User-Agent": _USER_AGENT,
+        "User-Agent": _user_agent(),
         "Content-Type": "application/json",
     }
     async with httpx.AsyncClient(timeout=15.0) as client:
@@ -252,7 +257,7 @@ async def list_categories(
     if not auth_profile.access_token:
         raise BasecampError("El Auth Profile de Basecamp no tiene un access_token real conectado.")
 
-    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _USER_AGENT}
+    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _user_agent()}
     async with httpx.AsyncClient(timeout=15.0) as client:
         response = await client.get(
             f"{_API_BASE}/{account_id}/buckets/{project_id}/categories.json", headers=headers
@@ -273,7 +278,7 @@ async def list_recent_messages(
     if not auth_profile.access_token:
         raise BasecampError("El Auth Profile de Basecamp no tiene un access_token real conectado.")
 
-    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _USER_AGENT}
+    headers = {"Authorization": f"Bearer {auth_profile.access_token}", "User-Agent": _user_agent()}
     async with httpx.AsyncClient(timeout=15.0) as client:
         response = await client.get(
             f"{_API_BASE}/{account_id}/buckets/{project_id}/message_boards/{message_board_id}/messages.json",

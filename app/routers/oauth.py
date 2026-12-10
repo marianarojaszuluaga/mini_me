@@ -65,12 +65,17 @@ class _ProviderConfig:
 
 # Route-provider key -> real underlying provider used for API calls
 # (_fetch_account, etc). Two GitHub OAuth Apps can be connected at once
-# (personal account + Imagine org, 2026-08-20) — each is its own route/
+# (a personal account + an organization, 2026-08-20) — each is its own route/
 # button/Auth Profile, but both talk to the same real GitHub API.
 _REAL_PROVIDER: dict[str, str] = {
     "github_personal": "github",
-    "github_imagine": "github",
+    "github_org": "github",
 }
+
+# Nombres anteriores de una ruta. "github_imagine" se llamó así hasta
+# 2026-12-10; se sigue aceptando para que una OAuth App de GitHub cuyo
+# callback registrado aún apunte a la ruta vieja no se rompa.
+_ROUTE_ALIASES: dict[str, str] = {"github_imagine": "github_org"}
 
 
 def _real_provider(route_provider: str) -> str:
@@ -83,7 +88,7 @@ _PROVIDER_CONFIGS: dict[str, _ProviderConfig] = {
         token_url="https://github.com/login/oauth/access_token",
         scope="repo read:org",
     ),
-    "github_imagine": _ProviderConfig(
+    "github_org": _ProviderConfig(
         authorize_url="https://github.com/login/oauth/authorize",
         token_url="https://github.com/login/oauth/access_token",
         scope="repo read:org",
@@ -129,7 +134,7 @@ def _client_credentials(provider: str) -> tuple[str, str]:
     settings = get_settings()
     client_id, client_secret = {
         "github_personal": (settings.GITHUB_PERSONAL_OAUTH_CLIENT_ID, settings.GITHUB_PERSONAL_OAUTH_CLIENT_SECRET),
-        "github_imagine": (settings.GITHUB_IMAGINE_OAUTH_CLIENT_ID, settings.GITHUB_IMAGINE_OAUTH_CLIENT_SECRET),
+        "github_org": (settings.github_org_oauth_client_id, settings.github_org_oauth_client_secret),
         "bitbucket": (settings.BITBUCKET_OAUTH_CLIENT_ID, settings.BITBUCKET_OAUTH_CLIENT_SECRET),
         "google": (settings.GOOGLE_OAUTH_CLIENT_ID, settings.GOOGLE_OAUTH_CLIENT_SECRET),
         "basecamp": (settings.BASECAMP_OAUTH_CLIENT_ID, settings.BASECAMP_OAUTH_CLIENT_SECRET),
@@ -148,7 +153,11 @@ def _client_credentials(provider: str) -> tuple[str, str]:
 
 def _redirect_uri(provider: str) -> str:
     settings = get_settings()
-    return f"{settings.BACKEND_PUBLIC_URL}/auth-profiles/oauth/{provider}/callback"
+    # Una instalación que aún usa las variables viejas (GITHUB_IMAGINE_*) tiene
+    # registrado en GitHub el callback con la ruta vieja: se mantiene esa ruta
+    # para no romper el flujo hasta que se migre a GITHUB_ORG_*.
+    route = "github_imagine" if provider == "github_org" and settings.github_org_uses_legacy_env else provider
+    return f"{settings.BACKEND_PUBLIC_URL}/auth-profiles/oauth/{route}/callback"
 
 
 @router.post("/auth-profiles/oauth/{provider}/start", dependencies=[Depends(require_admin_user())])
@@ -157,6 +166,7 @@ async def oauth_start(provider: str) -> dict[str, str]:
     Antes era un GET con la App API Key en la URL (?app_key=), que queda en el
     historial del navegador y en logs. Ahora va con la sesión en el header y solo
     un admin conecta cuentas de la organización (los Auth Profiles son compartidos)."""
+    provider = _ROUTE_ALIASES.get(provider, provider)
     if provider not in _PROVIDER_CONFIGS:
         raise HTTPException(status_code=400, detail=f"Unknown OAuth provider: {provider}")
     client_id, _ = _client_credentials(provider)
@@ -251,6 +261,7 @@ async def oauth_callback(
     settings = get_settings()
     frontend_integrations_url = f"{settings.FRONTEND_URL}/?integrations=oauth"
 
+    provider = _ROUTE_ALIASES.get(provider, provider)
     if provider not in _PROVIDER_CONFIGS:
         raise HTTPException(status_code=400, detail=f"Unknown OAuth provider: {provider}")
     if error:
@@ -275,12 +286,12 @@ async def oauth_callback(
     else:
         account = await _fetch_account(real_provider, access_token)
         scope = token_response.get("scope") or config.scope
-        # Two GitHub OAuth Apps can be connected at once (personal + Imagine
-        # org, 2026-08-20) — both create a provider="github" AuthProfile, so
+        # Two GitHub OAuth Apps can be connected at once (personal +
+        # organization, 2026-08-20) — both create a provider="github" AuthProfile, so
         # tag which app registered it in `scope` (the only free-text field
         # available) so the two are distinguishable in the Auth Profiles list.
-        if provider in ("github_personal", "github_imagine"):
-            tag = "personal" if provider == "github_personal" else "imagine"
+        if provider in ("github_personal", "github_org"):
+            tag = "personal" if provider == "github_personal" else "org"
             scope = f"{scope} ({tag})"
 
     auth_profiles.upsert_oauth_profile(

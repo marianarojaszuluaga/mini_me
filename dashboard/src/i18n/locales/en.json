@@ -347,9 +347,9 @@
         "label": "GitHub (personal)",
         "sub": "Repos + Pull Requests — your account"
       },
-      "githubImagine": {
-        "label": "GitHub (Imagine)",
-        "sub": "Repos + Pull Requests — Imagine org"
+      "githubOrg": {
+        "label": "GitHub (organization)",
+        "sub": "Repos + Pull Requests — an organization"
       },
       "bitbucket": {
         "label": "Bitbucket",
@@ -357,7 +357,7 @@
       },
       "google": {
         "label": "Google (SSO)",
-        "sub": "SSO — @imagineapps.co"
+        "sub": "Sign-in and Google Drive"
       },
       "basecamp": {
         "label": "Basecamp",

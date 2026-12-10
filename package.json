@@ -19,7 +19,7 @@
     "anthropic-api",
     "claude"
   ],
-  "author": "Imagine Apps",
+  "author": "Mini me",
   "license": "UNLICENSED",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.24.0",
