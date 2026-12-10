@@ -643,6 +643,67 @@
       "failed": "Falló",
       "retry": "Reintentar",
       "retrying": "Reintentando..."
+    },
+    "nomenclature": {
+      "title": "Nomenclatura de cards",
+      "intro": "Revisa los títulos de las cards (formato TIPO-NÚM-Módulo: descripción) y avisa de números repetidos, títulos sin formato y números fuera del rango de su tabla. Solo lee Basecamp: no cambia ninguna card.",
+      "loading": "Cargando Card Tables…",
+      "noTables": "Este proyecto de Basecamp no tiene Card Tables.",
+      "audit": {
+        "tablesLegend": "Card Tables a revisar",
+        "run": "Revisar títulos",
+        "running": "Revisando…",
+        "checked_one": "{{cards}} card revisada.",
+        "checked_other": "{{cards}} cards revisadas.",
+        "allGood": "Todo en orden: ningún número repetido, todos los títulos con formato y dentro de su rango.",
+        "suggested": "Título sugerido:",
+        "untitled": "(sin título)",
+        "selectForTranslation": "Incluir «{{title}}» en la traducción",
+        "translate_one": "Pedir traducción al inglés ({{count}})",
+        "translate_other": "Pedir traducción al inglés ({{count}})",
+        "translateNote": "Usa IA (tiene costo): queda pendiente hasta que alguien la apruebe en Hoy o en el chat.",
+        "translationPending": "Petición enviada. La traducción se genera cuando alguien la aprueba en Hoy o en el chat."
+      },
+      "groups": {
+        "duplicates_one": "Números repetidos ({{count}})",
+        "duplicates_other": "Números repetidos ({{count}})",
+        "missing_one": "Sin formato reconocible ({{count}})",
+        "missing_other": "Sin formato reconocible ({{count}})",
+        "cross_table_violations_one": "Fuera de rango ({{count}})",
+        "cross_table_violations_other": "Fuera de rango ({{count}})"
+      },
+      "reasons": {
+        "unrecognized": "No sigue el formato TIPO-NÚM-Módulo: descripción.",
+        "duplicate": "El número {{number}} está en {{count}} cards.",
+        "outside_own_range": "El número {{number}} está fuera de los rangos de «{{label}}».",
+        "in_other_table_range": "El número {{number}} está en el rango reservado de «{{label}}»."
+      },
+      "rules": {
+        "title": "Rangos por Card Table",
+        "sharedNote": "Los rangos son de toda la cuenta de Basecamp: un cambio aquí también aplica a los otros proyectos vinculados a esa cuenta.",
+        "summary": "Rangos: {{ranges}} · Tipos: {{types}}",
+        "none": "Sin rangos configurados: la revisión no sugiere números para esta tabla.",
+        "translateOn": "traducción al inglés activada",
+        "edit": "Editar rangos",
+        "add": "Configurar rangos"
+      },
+      "form": {
+        "label": "Nombre",
+        "ranges": "Rangos de números",
+        "rangesPlaceholder": "1-199, 302-1000",
+        "rangesHint": "Separa los rangos con comas.",
+        "types": "Tipos permitidos",
+        "translate": "Ofrecer traducción al inglés de los títulos de esta tabla (con aprobación)",
+        "labelRequired": "Escribe un nombre.",
+        "rangesInvalid": "Usa números y guiones, p. ej. 1-199, 302-1000.",
+        "typesRequired": "Escribe al menos un tipo, p. ej. HU.",
+        "cancel": "Cancelar",
+        "save": "Guardar rangos",
+        "saving": "Guardando…"
+      },
+      "warnings": {
+        "range_overlap": "El rango {{range}} se cruza con «{{label}}» ({{otherRange}})."
+      }
     }
   },
   "common": {
@@ -925,7 +986,9 @@
     "registration_invite_only": "El registro es solo por invitación. Pide un enlace a tu equipo.",
     "setup_requires_admin_emails": "Antes de crear la primera cuenta hay que definir ADMIN_EMAILS en el servidor.",
     "api_key_route_not_allowed": "La App API Key es solo para integraciones (por ejemplo, el envío de actas). Inicia sesión con tu cuenta.",
-    "access_request_not_found": "Esa solicitud de acceso ya no está pendiente."
+    "access_request_not_found": "Esa solicitud de acceso ya no está pendiente.",
+    "basecamp_request_failed": "Basecamp respondió con un error ({{status}}). Intenta de nuevo en un momento.",
+    "basecamp_translation_not_enabled": "La traducción no está activada para esa Card Table."
   },
   "invites": {
     "created": "Invitación creada para {{email}}",

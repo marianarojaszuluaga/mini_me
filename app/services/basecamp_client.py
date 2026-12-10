@@ -141,7 +141,7 @@ async def get_card_table_snapshot(
 ) -> dict[str, Any]:
     """Real columns + cards of one Card Table — the actual "espejo" data
     (Tarea 2 Gap 3), never the todolist ratio. Returns
-    {name, columns: [{name, cards: [{title, ...}]}]}."""
+    {name, columns: [{name, cards: [{id, url, title, dueOn, assignees}]}]}."""
     if not auth_profile.access_token:
         raise BasecampError("El Auth Profile de Basecamp no tiene un access_token real conectado.")
 
@@ -167,9 +167,13 @@ async def get_card_table_snapshot(
                 {
                     "name": column.get("title", ""),
                     "cards": [
-                        {"title": card.get("title", ""), "dueOn": card.get("due_on"), "assignees": [
-                            a.get("name") for a in card.get("assignees", [])
-                        ]}
+                        {
+                            "id": card.get("id"),
+                            "url": card.get("app_url"),
+                            "title": card.get("title", ""),
+                            "dueOn": card.get("due_on"),
+                            "assignees": [a.get("name") for a in card.get("assignees", [])],
+                        }
                         for card in cards_response.json()
                     ],
                 }
