@@ -39,7 +39,7 @@ class AuthProfile(BaseModel):
     user_id: str | None = None
     provider: Provider
     account: str
-    # Free-form label, e.g. "personal-github", "org:la organizacióndev" —
+    # Free-form label, e.g. "personal-github", "org:mi-organizacion" —
     # matches the storage/auth-profiles.json shape already sketched in
     # SPEC_JARVIS.md §6.2.
     scope: str | None = None

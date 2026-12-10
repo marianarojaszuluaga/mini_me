@@ -17,9 +17,9 @@ const GITHUB_ICON = (
 );
 
 // Dos apps de GitHub reales conectables a la vez (Mariana, 2026-08-20): una
-// bajo su cuenta personal, otra bajo el org de Imagine — cada una es su
+// bajo una cuenta personal, otra bajo una organización — cada una es su
 // propio botón/Auth Profile en app/routers/oauth.py ("github_personal"/
-// "github_imagine"), ambas contra la misma API real de GitHub.
+// "github_org"), ambas contra la misma API real de GitHub.
 const OAUTH_PROVIDERS = [
   {
     id: "github_personal",
@@ -28,9 +28,9 @@ const OAUTH_PROVIDERS = [
     icon: GITHUB_ICON
   },
   {
-    id: "github_imagine",
-    labelKey: "integrations.providers.githubImagine.label",
-    subKey: "integrations.providers.githubImagine.sub",
+    id: "github_org",
+    labelKey: "integrations.providers.githubOrg.label",
+    subKey: "integrations.providers.githubOrg.sub",
     icon: GITHUB_ICON
   },
   {
