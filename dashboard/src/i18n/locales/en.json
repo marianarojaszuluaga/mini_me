@@ -643,6 +643,67 @@
       "failed": "Failed",
       "retry": "Retry",
       "retrying": "Retrying..."
+    },
+    "nomenclature": {
+      "title": "Card naming",
+      "intro": "Checks card titles (format TYPE-NUM-Module: description) and flags repeated numbers, titles without the format and numbers outside their table's range. It only reads Basecamp: no card is changed.",
+      "loading": "Loading Card Tables…",
+      "noTables": "This Basecamp project has no Card Tables.",
+      "audit": {
+        "tablesLegend": "Card Tables to check",
+        "run": "Check titles",
+        "running": "Checking…",
+        "checked_one": "{{cards}} card checked.",
+        "checked_other": "{{cards}} cards checked.",
+        "allGood": "All good: no repeated numbers, every title has the format and is within its range.",
+        "suggested": "Suggested title:",
+        "untitled": "(untitled)",
+        "selectForTranslation": "Include “{{title}}” in the translation",
+        "translate_one": "Request English translation ({{count}})",
+        "translate_other": "Request English translation ({{count}})",
+        "translateNote": "Uses AI (has a cost): it stays pending until someone approves it in Today or in the chat.",
+        "translationPending": "Request sent. The translation is generated when someone approves it in Today or in the chat."
+      },
+      "groups": {
+        "duplicates_one": "Repeated numbers ({{count}})",
+        "duplicates_other": "Repeated numbers ({{count}})",
+        "missing_one": "No recognizable format ({{count}})",
+        "missing_other": "No recognizable format ({{count}})",
+        "cross_table_violations_one": "Out of range ({{count}})",
+        "cross_table_violations_other": "Out of range ({{count}})"
+      },
+      "reasons": {
+        "unrecognized": "Doesn't follow the TYPE-NUM-Module: description format.",
+        "duplicate": "Number {{number}} is on {{count}} cards.",
+        "outside_own_range": "Number {{number}} is outside the ranges of “{{label}}”.",
+        "in_other_table_range": "Number {{number}} is in the range reserved for “{{label}}”."
+      },
+      "rules": {
+        "title": "Ranges per Card Table",
+        "sharedNote": "Ranges belong to the whole Basecamp account: a change here also applies to the other projects linked to that account.",
+        "summary": "Ranges: {{ranges}} · Types: {{types}}",
+        "none": "No ranges set: the check won't suggest numbers for this table.",
+        "translateOn": "English translation on",
+        "edit": "Edit ranges",
+        "add": "Set up ranges"
+      },
+      "form": {
+        "label": "Name",
+        "ranges": "Number ranges",
+        "rangesPlaceholder": "1-199, 302-1000",
+        "rangesHint": "Separate ranges with commas.",
+        "types": "Allowed types",
+        "translate": "Offer English translation of this table's titles (with approval)",
+        "labelRequired": "Enter a name.",
+        "rangesInvalid": "Use numbers and dashes, e.g. 1-199, 302-1000.",
+        "typesRequired": "Enter at least one type, e.g. HU.",
+        "cancel": "Cancel",
+        "save": "Save ranges",
+        "saving": "Saving…"
+      },
+      "warnings": {
+        "range_overlap": "Range {{range}} overlaps “{{label}}” ({{otherRange}})."
+      }
     }
   },
   "common": {
@@ -925,7 +986,9 @@
     "registration_invite_only": "Sign-up is by invitation only. Ask your team for a link.",
     "setup_requires_admin_emails": "ADMIN_EMAILS must be set on the server before creating the first account.",
     "api_key_route_not_allowed": "The App API Key is only for integrations (for example, sending meeting notes). Sign in with your account.",
-    "access_request_not_found": "That access request is no longer pending."
+    "access_request_not_found": "That access request is no longer pending.",
+    "basecamp_request_failed": "Basecamp answered with an error ({{status}}). Try again in a moment.",
+    "basecamp_translation_not_enabled": "Translation isn't turned on for that Card Table."
   },
   "invites": {
     "created": "Invitation created for {{email}}",
