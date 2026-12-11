@@ -69,6 +69,7 @@
 | :--- | :--- | :--- |
 | Datos derivados (catálogo de agentes, conteos) se **generan en tiempo de ejecución** desde su registro, nunca se escriben a mano en prompts o docs. | P0-3 | `tests/test_jarvis_tools.py`, `tests/test_agent_registry.py` |
 | La lista de proyectos pide **un solo resumen** (`/projects/summary`) con todo agregado en backend; nada de N+1. | P1-2 | `tests/test_projects_summary.py` |
+| Una llamada a la IA con costo que no es del chat (p. ej. sugerir traducciones) **no se hace al pedirla**: crea una aprobación y el modelo se llama solo al aprobarla. | Nomenclatura de Basecamp 2026-12-10 | `tests/test_basecamp_nomenclature.py` (la IA no se llama hasta aprobar) |
 | Lo que la landing o un anuncio dice que "funciona" se verifica contra el código antes de publicarlo (p. ej. la evidencia de la reconciliación son **tests**, no commits). | Landing 2026-12-07 | Revisión manual |
 
 ### 2.3 Seguridad y acceso
@@ -77,6 +78,7 @@
 | :--- | :--- | :--- |
 | **Toda ruta con `project_id` usa `project_guard`**; un proyecto ajeno responde **404**, no 403 (no confirmar que existe). | 3.ª pasada | `tests/test_roles.py` |
 | Las herramientas de Jarvis validan acceso igual que las rutas. | 3.ª pasada | `tests/test_roles.py` |
+| Datos compartidos por **cuenta externa** (p. ej. rangos de nomenclatura de Basecamp) se leen y cambian **a través de un proyecto**: la cuenta sale de `project.basecamp`, nunca del cuerpo ni de la URL, y cada cambio guarda quién y cuándo, porque afecta a otros proyectos. | Nomenclatura de Basecamp 2026-12-10 (la rama original aceptaba cualquier `account_id` sin permisos) | `tests/test_basecamp_nomenclature.py` |
 | Rutas técnicas (`/orchestrator/*`, OAuth, Auth Profiles, memoria) solo para admin. | 4.ª pasada | `tests/test_roles.py` |
 | La App API Key es para integraciones: solo abre `API_KEY_ROUTES`. Las personas entran con cuenta. | P1-1, 4.ª pasada | `tests/test_roles.py` |
 | Nunca secretos en URLs; OAuth se inicia con POST y sesión. | 4.ª pasada | `tests/test_roles.py` |
@@ -117,6 +119,7 @@
 | Dependencias que van en pareja (`react` + `react-dom`, la familia i18next) se actualizan **juntas**: grupos en `.github/dependabot.yml`. Un PR de Dependabot con CI en rojo **no se mezcla**. | `main` rota el 2026-12-07: react 19 con react-dom 18 | Grupos de Dependabot, CI |
 | Tras desplegar, se comprueba `/health` en producción (`userSessions`, `environment`, `storage`). | Aprendizaje 10 | Revisión manual tras cada deploy |
 | Una rama vieja con trabajo útil **no se mezcla entera**: se rescata por partes, cada una en su PR desde `main` actual y adaptada a las reglas de hoy (`project_guard`, códigos de error, i18n). Antes de borrar una rama se mira qué commits no están en `main`. | Revisión de ramas 2026-12-07: `feature/decouple-basecamp-hybrid`, 13 archivos en conflicto y rutas sin permisos por proyecto | E-10 en `backlog.md` |
+| En el smoke, un servicio externo que CI no alcanza (Basecamp) se simula **solo en sus lecturas** con `page.route`; lo propio (reglas, permisos) va contra el backend real. | Nomenclatura de Basecamp 2026-12-10 | `dashboard/scripts/smoke.mjs` |
 | Antes de decir el estado de un PR, se consulta GitHub (una vez se dijo "listo para mezclar" de un PR ya mezclado). | 2026-12-04 | Revisión manual |
 
 ### 2.6 Fuentes, créditos y material de terceros
