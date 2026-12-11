@@ -1,8 +1,8 @@
 # SPEC — Follow Up (pilar del rol PDM)
 > **Status**: Inventario generalizado — sin código, sin agentes todavía
-> **Fuente**: "Metologías (All)" (doc interno Imagine Apps, sección Operaciones) — filtrado a
-> lo portable a cualquier empresa. Lo específico de Imagine Apps (Basecamp, Ops Hub, Gabriela,
-> nombres de canal, personas, "Imaginer", links a documentos) se removió explícitamente.
+> **Fuente**: "Metologías (All)" (doc interno de una empresa, sección Operaciones) — filtrado a
+> lo portable a cualquier empresa. Lo específico de esa empresa (Basecamp, Ops Hub, Gabriela,
+> nombres de canal, personas, terminología interna, links a documentos) se removió explícitamente.
 > **Creado**: Agosto 2026
 
 ---
@@ -158,11 +158,11 @@ seguimiento hasta resolución → cerrar el ciclo confirmando que quedó resuelt
 
 ---
 
-## Qué se removió por ser específico de Imagine Apps (no portable)
+## Qué se removió por ser específico de una empresa (no portable)
 
 Basecamp, Ops Hub, el agente Gabriela como herramienta puntual, nombres de canales de Slack/
 Google Chat específicos (Centro de Operaciones, Triage/UCI, "1:1// [Nombre]"), personas
-nombradas (Angie Rincón, Daniela Meza, David), terminología "Imaginer"/"Ecosistema Imagine",
+nombradas (Angie Rincón, Daniela Meza, David), terminología interna de la empresa,
 mecánica de bot a las 8:00 AM, convención específica de emojis, LearningHub, plantilla de
 Google Sites, links a documentos/carpetas de Drive específicos.
 

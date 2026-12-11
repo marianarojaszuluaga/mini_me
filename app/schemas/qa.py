@@ -1,6 +1,6 @@
 """
-QA sweep report schema — Tarea 3, integración del esquema real de Finanz
-Butik (2026-08-24, planning-fb/qa/). Adopta su modelo de severidad + gate
+QA sweep report schema — Tarea 3, integración del esquema real de un
+proyecto de referencia (2026-08-24). Adopta su modelo de severidad + gate
 mecánico: un veredicto nunca es "a ojo" de un agente, siempre se calcula en
 Python a partir de los findings reales.
 """
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 Severity = Literal["S1", "S2", "S3", "S4", "S5"]
 
 # S1/S2 = blocking (flow can't proceed / data loss / broken AC).
-# S3-S5 = non-blocking, logged as change orders — same gate Finanz uses.
+# S3-S5 = non-blocking, logged as change orders — same gate the reference project uses.
 _BLOCKING_SEVERITIES = {"S1", "S2"}
 
 
