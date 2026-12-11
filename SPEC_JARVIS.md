@@ -427,7 +427,7 @@ y las deja elegibles al conectar un repo.
   profiles: [
     { id: "gh_empresa", provider: "github", account: "tu-correo@empresa.example", scope: "personal-github" },
     { id: "bb_empresa_org", provider: "bitbucket", account: "tu-correo@empresa.example", scope: "org:mi-organizacion" },
-    { id: "bb_personal", provider: "bitbucket", account: "mariana@gmail.com", scope: "personal-bitbucket" }
+    { id: "bb_personal", provider: "bitbucket", account: "persona@example.com", scope: "personal-bitbucket" }
   ]
 }
 ```
