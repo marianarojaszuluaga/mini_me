@@ -7,6 +7,7 @@
 //   - el viewer ve el proyecto en solo lectura (sin Archivar, sin Reconciliar);
 //   - a 375 px no hay scroll horizontal;
 //   - el dueño registra una semana de velocidad; el viewer la ve sin formulario;
+//   - nomenclatura de Basecamp (lecturas de Basecamp simuladas): revisión, error junto al campo, rangos;
 //   - ningún error de JavaScript en la página.
 // Uso: API_URL=http://localhost:3001 APP_URL=http://localhost:5173 node scripts/smoke.mjs
 import { createRequire } from "node:module";
@@ -223,6 +224,83 @@ async function openVelocity(token, viewport) {
   check(overflow <= 0, `velocidad viewer 375: sin scroll horizontal (${overflow}px)`);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/velocity-viewer-375.png`, fullPage: true });
   check(errors.length === 0, `velocidad viewer: sin errores JS ${errors.join(" | ")}`);
+  await context.close();
+}
+
+// Nomenclatura de cards de Basecamp (E-10 parte 2a). Basecamp no está disponible
+// en CI: solo sus dos lecturas (Card Tables y auditoría) se simulan en el navegador.
+// Las reglas de rango van contra el backend real.
+const bcProject = await call("/projects", { token: owner, method: "POST", body: { name: `Smoke BC ${stamp}` } });
+await call(`/projects/${bcProject.id}/basecamp`, { token: owner, method: "PUT", body: { account_id: "999", project_id: "1" } });
+{
+  const invite = await call(`/projects/${bcProject.id}/members`, { token: owner, method: "POST", body: { email: emailOf("viewer"), role: "viewer" } });
+  await call("/auth/invitation/accept", { token: viewer, method: "POST", body: { token: tokenOf(invite.inviteUrl) } });
+}
+const fakeAudit = {
+  cards_checked: 3,
+  tables: [{ card_table_key: "1:10", name: "Development Kanban" }],
+  translatable_tables: [],
+  duplicates: [
+    { code: "duplicate", params: { number: 5, count: 2 }, suggested_title: null, card: { id: "1", title: "HU-5-Perfil: a", card_table_key: "1:10", url: null }, parsed: {} },
+    { code: "duplicate", params: { number: 5, count: 2 }, suggested_title: "HOTFIX-6-Login: b", card: { id: "2", title: "HORFIX-5-Login: b", card_table_key: "1:10", url: null }, parsed: {} }
+  ],
+  missing: [{ code: "unrecognized", params: {}, suggested_title: "HU-7-Revisar con el cliente", card: { id: "3", title: "Revisar con el cliente", card_table_key: "1:10", url: null }, parsed: {} }],
+  cross_table_violations: []
+};
+
+async function openNomenclature(token, viewport) {
+  const context = await browser.newContext({ viewport, locale: "es-ES" });
+  await context.addInitScript((t) => localStorage.setItem("ORQ_APP_KEY", t), token);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.route(/\/basecamp-card-tables$/, (route) =>
+    route.fulfill({ json: [{ id: "10", title: "Development Kanban", url: null }] })
+  );
+  await page.route(/\/basecamp-nomenclature-audit$/, (route) => route.fulfill({ json: fakeAudit }));
+  await page.goto(APP);
+  await page.locator(".sidebar-nav-item").first().waitFor({ state: "attached" });
+  const menu = page.locator("button[aria-controls='app-sidebar']");
+  if (await menu.isVisible().catch(() => false)) await menu.click();
+  await page.locator(".sidebar-nav-item", { hasText: /Proyectos|Projects/ }).click();
+  await page.locator(".pv-card", { hasText: bcProject.name }).click();
+  await page.locator(".pd-tab", { hasText: /Basecamp/ }).click();
+  await page.locator(".bn-tables").waitFor();
+  return { page, errors, context };
+}
+
+{
+  const { page, errors, context } = await openNomenclature(owner, { width: 1280, height: 800 });
+  await page.locator(".bn-tables button", { hasText: /Revisar títulos/ }).click();
+  await page.locator(".bn-group").first().waitFor();
+  check((await page.locator(".bn-group").count()) === 2, "nomenclatura: muestra repetidos y sin formato");
+  check((await page.locator(".bn-finding", { hasText: "HOTFIX-6-Login: b" }).count()) === 1, "nomenclatura: muestra el título sugerido");
+  await page.locator(".bn-rule button", { hasText: /Configurar rangos/ }).click();
+  await page.locator(".bn-rule-form input").nth(1).fill("1-x");
+  await page.locator(".bn-rule-form button[type=submit]").click();
+  const rangesInput = page.locator(".bn-rule-form input").nth(1);
+  check((await rangesInput.getAttribute("aria-invalid")) === "true", "nomenclatura: el error del rango sale junto al campo");
+  await rangesInput.fill("1-199, 302-1000");
+  await page.locator(".bn-rule-form button[type=submit]").click();
+  await page.locator(".bn-rule", { hasText: "1-199, 302-1000" }).waitFor();
+  const rules = await call(`/projects/${bcProject.id}/basecamp-nomenclature-rules`, { token: owner });
+  check(rules.some((r) => r.card_table_key === "1:10" && r.updated_by), "nomenclatura: la regla se guarda en el backend con su autor");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/nomenclature-owner-1280.png`, fullPage: true });
+  check(errors.length === 0, `nomenclatura dueño: sin errores JS ${errors.join(" | ")}`);
+  await context.close();
+}
+
+{
+  const { page, errors, context } = await openNomenclature(viewer, { width: 375, height: 812 });
+  await page.locator(".bn-tables button", { hasText: /Revisar títulos/ }).click();
+  await page.locator(".bn-group").first().waitFor();
+  check((await page.locator(".bn-rule button").count()) === 0, "nomenclatura viewer: no edita rangos");
+  const height = await page.locator(".bn-tables button").evaluate((b) => b.getBoundingClientRect().height);
+  check(height >= 44, `nomenclatura: botón de 44 px (${height}px)`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(overflow <= 0, `nomenclatura viewer 375: sin scroll horizontal (${overflow}px)`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/nomenclature-viewer-375.png`, fullPage: true });
+  check(errors.length === 0, `nomenclatura viewer: sin errores JS ${errors.join(" | ")}`);
   await context.close();
 }
 

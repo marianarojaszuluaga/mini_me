@@ -184,6 +184,33 @@ export default class ApiClient {
     });
   }
 
+  // ---- Nomenclatura de cards (E-10 parte 2a): reglas por cuenta y auditoría, solo lectura en Basecamp ----
+
+  listNomenclatureRules(projectId) {
+    return this.request(`/projects/${projectId}/basecamp-nomenclature-rules`);
+  }
+
+  saveNomenclatureRule(projectId, rule) {
+    return this.request(`/projects/${projectId}/basecamp-nomenclature-rules`, {
+      method: "PUT",
+      body: JSON.stringify(rule)
+    });
+  }
+
+  runNomenclatureAudit(projectId, cardTableIds) {
+    return this.request(`/projects/${projectId}/basecamp-nomenclature-audit`, {
+      method: "POST",
+      body: JSON.stringify({ card_table_ids: cardTableIds })
+    });
+  }
+
+  requestTitleTranslations(projectId, items) {
+    return this.request(`/projects/${projectId}/basecamp-nomenclature-audit/translations`, {
+      method: "POST",
+      body: JSON.stringify({ items })
+    });
+  }
+
   getProjectBasecampMirror(projectId) {
     return this.request(`/projects/${projectId}/basecamp-mirror`);
   }
