@@ -102,7 +102,7 @@ El spec asume que Scrum Assistant ya tiene un dominio de Sprints con eventos
 
 Igual que el plan original, pero contra el Auth Profile de Basecamp real que ya conectaste:
 
-1. Sandbox: usar uno de los proyectos ya vinculados (Proyecto de referencia/Cliente B/Cliente C) o uno de prueba — **nunca activar `enabled: true` en un proyecto de cliente real sin avisar** (mismo R-2 del plan original).
+1. Sandbox: usar uno de los proyectos ya vinculados o uno de prueba — **nunca activar `enabled: true` en un proyecto de cliente real sin avisar** (mismo R-2 del plan original).
 2. HTML válido — confirmar que ninguna plantilla renderiza `<table>` (ya cubierto por 2 tests reales).
 3. Idempotencia real — llamar `publish_event` dos veces con el mismo `sprint_id`+`event_type`, confirmar un solo POST.
 4. Rate limit — no aplica todavía a nuestra escala (no hay 60 sprints cerrándose en 10s), se deja como riesgo bajo, no como tarea de esta ronda.

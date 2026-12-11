@@ -1,18 +1,34 @@
-# Basecamp API - Fetch Cards from Column 7484926006
-# This script handles OAuth authentication and retrieves cards from the specified column
+# Basecamp API - Fetch Cards from a Card Table column
+# Handles OAuth authentication and retrieves the cards of one column.
+# IDs and credentials come from parameters or environment variables; nothing
+# account-specific or secret lives in this file.
+#   $env:BASECAMP_ACCOUNT_ID, $env:BASECAMP_BUCKET_ID, $env:BASECAMP_COLUMN_ID
+#   $env:BASECAMP_OAUTH_CLIENT_ID, $env:BASECAMP_OAUTH_CLIENT_SECRET
 
 param(
     [string]$AuthCode = "",
-    [string]$AccessToken = ""
+    [string]$AccessToken = "",
+    [string]$AccountId = $env:BASECAMP_ACCOUNT_ID,
+    [string]$BucketId = $env:BASECAMP_BUCKET_ID,
+    [string]$ColumnId = $env:BASECAMP_COLUMN_ID
 )
 
 # Configuration
-$ACCOUNT_ID = "5172885"
- $BUCKET_ID = "44382327"
-$COLUMN_ID = "9175270358"
-$CLIENT_ID = "REDACTED_BASECAMP_CLIENT_ID"
-$CLIENT_SECRET = "REDACTED_BASECAMP_CLIENT_SECRET"  # ⚠️  Replace with your actual secret
+$ACCOUNT_ID = $AccountId
+$BUCKET_ID = $BucketId
+$COLUMN_ID = $ColumnId
+$CLIENT_ID = $env:BASECAMP_OAUTH_CLIENT_ID
+$CLIENT_SECRET = $env:BASECAMP_OAUTH_CLIENT_SECRET
 $REDIRECT_URI = "http://localhost"
+
+if (-not $ACCOUNT_ID -or -not $BUCKET_ID -or -not $COLUMN_ID) {
+    Write-Host "Set -AccountId, -BucketId and -ColumnId (or the BASECAMP_* environment variables)."
+    exit 1
+}
+if (-not $AccessToken -and (-not $CLIENT_ID -or -not $CLIENT_SECRET)) {
+    Write-Host "Set BASECAMP_OAUTH_CLIENT_ID and BASECAMP_OAUTH_CLIENT_SECRET, or pass -AccessToken."
+    exit 1
+}
 
 # Function to get authorization code
 function Get-AuthCode {

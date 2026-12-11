@@ -7,7 +7,7 @@ código y endpoints reales que ya existen.
 Fuente de verdad complementaria: [`ia-hybrid-teams/spec-kit/PHASE_CONTRACTS.md`](../../../mini%20me/ia-hybrid-teams/spec-kit/PHASE_CONTRACTS.md)
 §Fase 4, y [`SPEC_JARVIS.md`](../SPEC_JARVIS.md) §14–§16.
 
-> **2026-09-02**: se integró el esquema de QA V2 de Proyecto de referencia (conclusión dual, gate de cierre,
+> **2026-09-02**: se integró el esquema de QA V2 de un proyecto de referencia (conclusión dual, gate de cierre,
 > pipeline test-design → runs → corrections → evidence). Ver [`README-QA-SCHEME.md`](README-QA-SCHEME.md)
 > y [`QA-EXECUTION-TEMPLATE.md`](QA-EXECUTION-TEMPLATE.md) — esto es la ejecución **manual**/humana,
 > complementaria (no un reemplazo) del `qa-sweep` automatizado descrito abajo.
@@ -113,7 +113,7 @@ un "todo pasó"** — si un proyecto no tiene repos conectados, la reconciliaci�
 con una nota explícita, y el reporte de Pau marca las secciones sin evidencia como
 `🟡 SIN DATOS`/`🟡 PARCIAL`, no como aprobadas.
 
-### Corrida real de referencia (2026-08-21, Proyecto de referencia)
+### Corrida real de referencia (2026-08-21, proyecto de referencia)
 
 ```
 HTTP 200 en 311.8s

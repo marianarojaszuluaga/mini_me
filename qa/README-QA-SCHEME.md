@@ -1,14 +1,14 @@
-# Esquema de QA V2 — integrado desde Proyecto de referencia (2026-09-02)
+# Esquema de QA V2 — integrado desde un proyecto de referencia (2026-09-02)
 
-Adopción real del esquema de QA V2 de Proyecto de referencia
-(`Clientes/Proyecto de referencia/fb-dev/v2/planning-fb/04-QA/V2/`) dentro del flujo de QA de Minime — ver
+Adopción real del esquema de QA V2 de un proyecto de referencia
+(carpeta de QA de ese proyecto, fuera de este repo) dentro del flujo de QA de Minime — ver
 [`QA_FLOW_README.md`](QA_FLOW_README.md) para los agentes reales (Moni, Rena, Sara, Xime, Tami,
 Vane, Pau, Vale) y las 3 capas (código completo / funcionales / integración).
 
 ## Qué cambia con esta integración
 
 Antes de esta ronda, Minime tenía **un** template de ejecución manual (`QA-EXECUTION-TEMPLATE.md`,
-2026-08-13) con un solo pass-rate. El esquema V2 de Proyecto de referencia agrega 3 cosas reales que faltaban:
+2026-08-13) con un solo pass-rate. El esquema V2 de un proyecto de referencia agrega 3 cosas reales que faltaban:
 
 1. **Conclusión dual** — Functional % y Non-Functional % se scorean por separado, nunca mezclados
    en un solo número. Un feature puede funcionar perfecto (Functional 100%) y tener el copy roto
@@ -59,7 +59,7 @@ Todo run **no está completo hasta que ambas capas** estén hechas:
 
 ## Qué NO se copió tal cual (y por qué)
 
-- **Los ~530 escenarios manuales de Proyecto de referencia** — son específicos de ese producto (Salesforce,
+- **Los ~530 escenarios manuales de un proyecto de referencia** — son específicos de ese producto (Salesforce,
   Opportunities, SSP flows). Minime usa la misma **estructura**, no ese contenido.
 - **Locales en-US/es-MX/pt-BR** — Minime hoy es un solo locale (es). Se deja la fila `N` (i18n) en
   el template para cuando aplique, sin inventar soporte multi-idioma que no existe.

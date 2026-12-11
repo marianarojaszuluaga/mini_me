@@ -1,13 +1,13 @@
 # QA Test Execution Template — Orquestrador 360 (Jarvis Mode)
 
 > Reusable template to run the test scenarios and record/flag findings. One **execution doc per
-> milestone/feature** (steps inside), built from the project's test plans. Adapted from el proyecto de referencia
-> Butik's QA scheme — v1 adapted 2026-08-13 (AC-id/reconciliation convention below), **upgraded
-> 2026-09-02** to Proyecto de referencia's V2 format (conclusión dual, gate de cierre, pipeline de
+> milestone/feature** (steps inside), built from the project's test plans. Adapted from a reference
+> project's QA scheme — v1 adapted 2026-08-13 (AC-id/reconciliation convention below), **upgraded
+> 2026-09-02** to that project's V2 format (conclusión dual, gate de cierre, pipeline de
 > runs/corrections/evidence) — ver [`README-QA-SCHEME.md`](README-QA-SCHEME.md) para cómo esto se
 > integra con las 3 capas de `QA_FLOW_README.md` (Moni, Rena, Sara, Xime, Tami, Vane, Pau, Vale).
 
-## Unidad de Acceptance Criteria (AC) — convención de este proyecto (sin cambios, es lo que nos distingue de Proyecto de referencia)
+## Unidad de Acceptance Criteria (AC) — convención de este proyecto (sin cambios, es lo que distingue a este proyecto del esquema de referencia)
 
 Este proyecto reconcilia HUs contra evidencia real (tests, PRs, commits) via
 `app/services/brain/reconciliation.py`. Para que QA y el motor de
