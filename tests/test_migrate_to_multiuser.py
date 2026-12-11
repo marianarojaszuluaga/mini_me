@@ -32,7 +32,7 @@ def test_migration_assigns_all_projects_and_profiles():
     _seed_auth_profiles(storage, n=2)
 
     result = run_migration(
-        storage, email="rojaszuluagamariana@gmail.com", password="s3cret-pass", name="Mariana"
+        storage, email="admin@example.com", password="s3cret-pass", name="Mariana"
     )
 
     assert result["projects_changed"] == 3
@@ -51,10 +51,10 @@ def test_migration_is_idempotent():
     _seed_auth_profiles(storage, n=2)
 
     first = run_migration(
-        storage, email="rojaszuluagamariana@gmail.com", password="s3cret-pass", name="Mariana"
+        storage, email="admin@example.com", password="s3cret-pass", name="Mariana"
     )
     second = run_migration(
-        storage, email="rojaszuluagamariana@gmail.com", password="s3cret-pass", name="Mariana"
+        storage, email="admin@example.com", password="s3cret-pass", name="Mariana"
     )
 
     assert first["user_id"] == second["user_id"]
@@ -69,7 +69,7 @@ def test_migration_does_not_overwrite_existing_ownership():
     _seed_auth_profiles(storage, n=2, with_user=True)
 
     result = run_migration(
-        storage, email="rojaszuluagamariana@gmail.com", password="s3cret-pass", name="Mariana"
+        storage, email="admin@example.com", password="s3cret-pass", name="Mariana"
     )
 
     assert result["projects_changed"] == 0

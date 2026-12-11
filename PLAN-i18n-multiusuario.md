@@ -187,7 +187,7 @@ como "hecho parcialmente"):**
   correr ella misma (contraseña se pide de forma interactiva, no queda en el
   historial de shell):
   ```
-  python scripts/migrate_to_multiuser.py --email rojaszuluagamariana@gmail.com --name "Mariana Rojas"
+  python scripts/migrate_to_multiuser.py --email admin@example.com --name "Mariana Rojas"
   ```
   Tests: `tests/test_migrate_to_multiuser.py` (creación de usuario, backfill de
   proyectos/auth-profiles, idempotencia, no-pisa-ownership-existente) — 3/3

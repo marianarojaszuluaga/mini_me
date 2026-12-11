@@ -3,7 +3,7 @@ Migración a multi-usuario — asigna TODOS los proyectos y Auth Profiles
 existentes al usuario real de la dueña del producto.
 
 Uso:
-    python scripts/migrate_to_multiuser.py --email rojaszuluagamariana@gmail.com
+    python scripts/migrate_to_multiuser.py --email admin@example.com
     python scripts/migrate_to_multiuser.py --email ... --password "..."   # no interactivo
     python scripts/migrate_to_multiuser.py --email ... --name "Mariana Rojas"
 
