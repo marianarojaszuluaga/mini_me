@@ -18,6 +18,7 @@ from app.routers import (
     agents,
     approvals,
     auth,
+    basecamp_nomenclature,
     brain,
     changelog,
     health,
@@ -62,6 +63,8 @@ app.include_router(agents.router)
 # projects.py: /projects, /projects/{id}, /brain/ingest-event,
 # /brain/ingest-acta — all behind the auth dependency.
 app.include_router(projects.router)
+# basecamp_nomenclature.py: auditoría de nomenclatura de cards (E-10 parte 2a), con project_guard.
+app.include_router(basecamp_nomenclature.router)
 app.include_router(approvals.router)
 app.include_router(invitations.router)
 # Solicitudes de acceso: enviar es público (landing); gestionarlas, solo admin.
