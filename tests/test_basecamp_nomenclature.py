@@ -124,7 +124,7 @@ def test_todo_en_orden_sin_hallazgos():
 @pytest.fixture
 def team(client):
     users = {n: signup(client, f"{n}@example.com") for n in ("admin", "owner", "pm", "viewer", "outsider")}
-    pid = client.post("/projects", json={"name": "el proyecto de referencia"}, headers=users["owner"]).json()["id"]
+    pid = client.post("/projects", json={"name": "Proyecto demo"}, headers=users["owner"]).json()["id"]
     other = client.post("/projects", json={"name": "Otro cliente"}, headers=users["outsider"]).json()["id"]
     for name in ("pm", "viewer"):
         add_member(client, users["owner"], pid, f"{name}@example.com", name, users[name])
@@ -137,7 +137,7 @@ def team(client):
             p["basecamp"] = {"account_id": "acc", "project_id": "9"}  # misma cuenta, otro cliente
     storage.write_projects(projects)
     storage.write_auth_profiles(
-        [{"id": "ap1", "account": "Imagine", "provider": "basecamp", "scope": "account_id:acc", "auth_method": "oauth", "access_token": "tok"}]
+        [{"id": "ap1", "account": "Cuenta demo", "provider": "basecamp", "scope": "account_id:acc", "auth_method": "oauth", "access_token": "tok"}]
     )
     return users, pid, other
 
