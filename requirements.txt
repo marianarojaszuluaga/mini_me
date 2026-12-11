@@ -1,7 +1,7 @@
 # Vercel's Python builder (@vercel/python) reads requirements.txt from the
 # repo root, not pyproject.toml. Kept in sync with pyproject.toml manually —
 # pyproject.toml stays the source of truth for local dev (pip install -e .).
-fastapi==0.165.1
+fastapi==0.165.2
 uvicorn[standard]==0.55.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
